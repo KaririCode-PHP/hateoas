@@ -1,0 +1,192 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Hateoas\Tests\Unit\Resource;
+
+use KaririCode\Hateoas\Exception\InvalidResourceException;
+use KaririCode\Hateoas\Link\Link;
+use KaririCode\Hateoas\Resource\Resource;
+use KaririCode\Hateoas\Resource\Rules;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\TestCase;
+use stdClass;
+
+#[CoversClass(Resource::class)]
+#[CoversClass(Rules::class)]
+#[CoversClass(InvalidResourceException::class)]
+#[UsesClass(Link::class)]
+final class ResourceTest extends TestCase
+{
+    #[Test]
+    public function aResourceKeepsItsStateLinksEmbeddedResourcesAndIdentity(): void
+    {
+        $customer = new Resource(['name' => 'Ana']);
+        $self = new Link('self', '/orders/7');
+        $order = new Resource(['total' => 120.5, 'paid' => true, 'items' => [['sku' => 'A1', 'qty' => 2]], 'note' => null], [$self], ['customer' => $customer, 'lines' => []], type: 'orders', id: '7');
+
+        self::assertSame(['total' => 120.5, 'paid' => true, 'items' => [['sku' => 'A1', 'qty' => 2]], 'note' => null], $order->state);
+        self::assertSame([$self], $order->links);
+        self::assertSame(['customer' => $customer, 'lines' => []], $order->embedded);
+        self::assertSame(['orders', '7'], [$order->type, $order->id]);
+
+        $empty = new Resource();
+        self::assertSame([[], [], [], null, null], [$empty->state, $empty->links, $empty->embedded, $empty->type, $empty->id]);
+        self::assertSame(['orders', null], [(new Resource(type: 'orders'))->type, (new Resource(type: 'orders'))->id]);
+    }
+
+    /** @return iterable<string, array{array<array-key, mixed>, string}> */
+    public static function badStates(): iterable
+    {
+        $names = 'names each property with a non-empty UTF-8 text that is not an integer';
+        $values = 'holds only null, booleans, integers, finite numbers, UTF-8 texts and arrays of them';
+
+        yield 'a list' => [['a', 'b'], $names];
+        yield 'an integer key' => [['5' => 'x'], $names];
+        yield 'an empty key' => [['' => 'x'], $names];
+        yield 'a key not UTF-8' => [["\xC3(" => 'x'], $names];
+        yield 'an object' => [['placed' => new stdClass()], $values];
+        yield 'infinity' => [['total' => INF], $values];
+        yield 'not a number' => [['total' => NAN], $values];
+        yield 'a text not UTF-8' => [['name' => "\xC3("], $values];
+        yield 'an object in a list' => [['items' => [1, new stdClass()]], $values];
+        yield 'a nested key not UTF-8' => [['items' => ["\xC3(" => 1]], 'names its members in UTF-8'];
+        yield 'arrays 65 levels deep, the state the first' => [['deep' => self::nest(63)], 'nests arrays at most 64 levels deep'];
+    }
+
+    /** @param array<array-key, mixed> $state */
+    #[Test]
+    #[DataProvider('badStates')]
+    public function stateJsonCannotEncodeAsItIsIsRefused(array $state, string $rule): void
+    {
+        $this->expectExceptionObject(InvalidResourceException::invalidState($rule));
+
+        // @phpstan-ignore argument.type (the run-time check is the point)
+        new Resource($state);
+    }
+
+    #[Test]
+    public function stateSixtyFourLevelsDeepIsKept(): void
+    {
+        self::assertSame(['deep' => self::nest(62)], (new Resource(['deep' => self::nest(62)]))->state);
+    }
+
+    /** @return iterable<string, array{array<array-key, mixed>}> */
+    public static function badLinks(): iterable
+    {
+        yield 'a map' => [['self' => new Link('self', '/a')]];
+        yield 'a text' => [['/a']];
+        yield 'a link and something else' => [[new Link('self', '/a'), null]];
+    }
+
+    /** @param array<array-key, mixed> $links */
+    #[Test]
+    #[DataProvider('badLinks')]
+    public function linksAreAListOfLink(array $links): void
+    {
+        $this->expectExceptionObject(InvalidResourceException::invalidLinks('of a resource or a collection are a list of Link'));
+
+        // @phpstan-ignore argument.type (the run-time check is the point)
+        new Resource(links: $links);
+    }
+
+    /** @return iterable<string, array{array<array-key, mixed>}> */
+    public static function badEmbedded(): iterable
+    {
+        yield 'a list' => [[new Resource()]];
+        yield 'a relation out of the rules' => [['Customer' => new Resource()]];
+        yield 'a text' => [['customer' => 'Ana']];
+        yield 'a list with a text' => [['lines' => [new Resource(), 'x']]];
+        yield 'a map of resources' => [['lines' => ['a' => new Resource()]]];
+    }
+
+    /** @param array<array-key, mixed> $embedded */
+    #[Test]
+    #[DataProvider('badEmbedded')]
+    public function embeddedResourcesMapRelationsToResources(array $embedded): void
+    {
+        $this->expectExceptionObject(InvalidResourceException::invalidEmbedded('map link relations to a Resource or a list of Resource'));
+
+        // @phpstan-ignore argument.type (the run-time check is the point)
+        new Resource(embedded: $embedded);
+    }
+
+    /** @return iterable<string, array{?string, ?string, string}> */
+    public static function badIdentities(): iterable
+    {
+        $rule = 'has a type of letters, digits, "-" and "_", and an id of 1 to 1024 characters';
+
+        yield 'a type with a space' => ['or ders', '7', $rule];
+        yield 'a type that starts with a hyphen' => ['-orders', '7', $rule];
+        yield 'a type that ends with an underscore' => ['orders_', '7', $rule];
+        yield 'a type too long' => [str_repeat('a', 129), '7', $rule];
+        yield 'an empty id' => ['orders', '', $rule];
+        yield 'an id with a new line' => ['orders', "7\n", $rule];
+        yield 'an id too long' => ['orders', str_repeat('7', 1025), $rule];
+        yield 'an id not UTF-8' => ['orders', "\xC3(", $rule];
+        yield 'an id without a type' => [null, '7', 'gives its id a type'];
+    }
+
+    #[Test]
+    #[DataProvider('badIdentities')]
+    public function anIdentityOutOfTheRulesIsRefused(?string $type, ?string $id, string $rule): void
+    {
+        $this->expectExceptionObject(InvalidResourceException::invalidIdentity($rule));
+
+        new Resource(type: $type, id: $id);
+    }
+
+    #[Test]
+    public function identitiesAtTheirLimitsAreKept(): void
+    {
+        $resource = new Resource(type: 'a' . str_repeat('-', 126) . 'z', id: str_repeat('é', 1024));
+
+        self::assertSame(128, strlen((string) $resource->type));
+        self::assertSame('x', (new Resource(type: 'x', id: '0'))->type);
+    }
+
+    #[Test]
+    public function withLinkAndWithEmbeddedReturnACopy(): void
+    {
+        $self = new Link('self', '/orders/7');
+        $help = new Link('help', '/help');
+        $customer = new Resource(['name' => 'Ana']);
+        $order = new Resource(['total' => 10], [$self], type: 'orders', id: '7');
+
+        $linked = $order->withLink($help);
+        self::assertSame([$self, $help, $help], $linked->withLink($help)->links);
+        $embedded = $linked->withEmbedded('customer', $customer)->withEmbedded('lines', [$customer]);
+
+        self::assertSame([$self], $order->links);
+        self::assertSame([$self, $help], $linked->links);
+        self::assertSame(['customer' => $customer, 'lines' => [$customer]], $embedded->embedded);
+        self::assertSame([['total' => 10], 'orders', '7'], [$embedded->state, $embedded->type, $embedded->id]);
+        self::assertSame(['customer' => $customer, 'lines' => $customer], $embedded->withEmbedded('lines', $customer)->embedded, 'a relation added again replaces its resources');
+    }
+
+    #[Test]
+    public function linksToListsTheLinksOfOneRelation(): void
+    {
+        $first = new Link('item', '/a');
+        $second = new Link('item', '/b');
+        $resource = new Resource(links: [new Link('self', '/'), $first, $second]);
+
+        self::assertSame([$first, $second], $resource->linksTo('item'));
+        self::assertSame([], $resource->linksTo('next'));
+    }
+
+    /** @return array<array-key, mixed> */
+    private static function nest(int $levels): array
+    {
+        $value = [];
+
+        for ($level = 0; $level < $levels; ++$level) {
+            $value = [$value];
+        }
+
+        return $value;
+    }
+}

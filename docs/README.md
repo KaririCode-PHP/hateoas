@@ -1,0 +1,75 @@
+# KaririCode\Hateoas — Documentation
+
+Where each decision about `kariricode/hateoas` 1.0.0 is written down, and how to verify it. The package follows KaririCode Specification 4.6.0 and ARFA 1.3 level 1, and links to the routes of kariricode/router.
+
+## Architecture
+
+```text
+   handler: the application's data
+       │
+       ▼
+   ┌──────────────────────────────────────────────────────────────┐
+   │ Link: relation, target, attributes, checked when built        │  ADR-002
+   │   UriTemplate: RFC 6570 levels 1–4 (Expression, VarSpec…)     │
+   │   RouteLinks: a named route of kariricode/router               │  ADR-004
+   │   PageLinks(Page): self, first, prev, next, last               │
+   └──────────────────────────────┬───────────────────────────────┘
+                                  ▼
+   Resource / ResourceCollection: state, links, embedded, identity    ADR-001
+       │
+       ├─ HalRenderer (Curie) ─▶ array for json_encode, application/hal+json
+       ├─ JsonApiRenderer ─────▶ array for json_encode, application/vnd.api+json
+       └─ LinkHeader ──────────▶ the value of a Link header
+   what a format cannot carry is refused, never dropped               ADR-003
+   errors → HateoasException: four exceptions, [HA_44xx]              ADR-005
+```
+
+## Documents
+
+| Document | Question it answers |
+|---|---|
+| [ADR-001](adr/ADR-001-representations-are-immutable-values.md) | Why a representation is a value the handler builds, not attributes on entities |
+| [ADR-002](adr/ADR-002-links-are-checked-when-built.md) | What a link and a URI template must be, and why they are checked when built |
+| [ADR-003](adr/ADR-003-one-model-three-representations.md) | How one model renders as HAL, JSON:API and a Link header, and what each refuses |
+| [ADR-004](adr/ADR-004-dependencies-and-the-router-adapter.md) | Why the runtime needs kariricode/exception alone, and how routes are reached |
+| [ADR-005](adr/ADR-005-exceptions-and-the-ha-code-block.md) | Which family each exception belongs to, and how the HA block is laid out |
+| [SPEC-001](spec/SPEC-001-hateoas.md) | Normative behaviour: the types, the templates, the pages, the formats and the known limits |
+| [QD-V460](quality/QD-V460-COMPLIANCE.md) | Specification 4.6.0 gate evidence, with its status |
+| [SECURITY](../SECURITY.md) | How to report a vulnerability; the threat model and the ASVS map |
+
+## ARFA 1.3 — declared level 1
+
+| Principle | Status | Evidence |
+|---|---|---|
+| P1 Immutable State | met | every class but the exceptions is `final readonly`; links, templates, resources, pages and renderers are values, as SpecConformanceTest checks |
+| P2 Reactive Flow | level 2 | not in this package: a renderer returns what the application sends |
+| P3 Adaptive Context | level 2 | not in this package |
+| P4 Protocol Agnosticism | met | the model knows no format; each format is a renderer over it, and the renderers return arrays and strings for any transport |
+| P5 Continuous Observability | not applicable | recommended at level 1; the package exports no telemetry |
+
+## Layout
+
+```text
+kariricode-hateoas/
+├── src/
+│   ├── Link/             Link, UriTemplate, RouteLinks
+│   │   └── Template/     Expression, VarSpec, Operator, Encoder (@internal)
+│   ├── Resource/         Resource, ResourceCollection, Rules (@internal)
+│   ├── Pagination/       Page, PageLinks
+│   ├── Render/           HalRenderer, Curie, JsonApiRenderer, LinkHeader
+│   └── Exception/        HateoasCode, HateoasException and four exceptions
+├── tests/
+│   ├── Unit/             links and templates, resources, pages, each renderer, the exceptions
+│   ├── Conformance/      Specification 4.6.0 rules over src/, the code block registry
+│   └── Fixtures/         the uritemplate-test suite, with its licence
+└── docs/                 ADRs, SPEC-001, the quality record
+```
+
+## Verifying
+
+```bash
+composer check                      # every gate, in CI order
+kcode test --testsuite=unit         # the behaviour, the uritemplate-test suite among it
+kcode test --testsuite=conformance  # Specification 4.6.0 over src/, and the registry
+kcode docs:examples:run             # the PHP examples of the README
+```
