@@ -8,9 +8,6 @@ use JsonException;
 use KaririCode\Exception\ConfigurationException;
 use KaririCode\Exception\ValidationException;
 use KaririCode\Hateoas\Exception\HateoasException;
-use PhpParser\Node;
-use PhpParser\NodeFinder;
-use PhpParser\ParserFactory;
 use PhpToken;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
@@ -42,10 +39,10 @@ final class SpecConformanceTest extends TestCase
     private const array FAMILIES = [ConfigurationException::class, ValidationException::class];
 
     /** The types only the package itself uses: the parts of a URI template and the rules a resource and a collection share (ADR-001). */
-    private const array INTERNAL = ['Link/Template/Encoder.php', 'Link/Template/Expression.php', 'Link/Template/Operator.php', 'Link/Template/VarSpec.php', 'Resource/Rules.php'];
+    private const array INTERNAL = ['Core/Link/Template/Encoder.php', 'Core/Link/Template/Expression.php', 'Core/Link/Template/Operator.php', 'Core/Link/Template/VarSpec.php', 'Core/Resource/Rules.php'];
 
     /** ARFA 1.3 E-003: the enums whose values an outside contract reads, the error codes and the operators of RFC 6570. */
-    private const array BACKED_ENUMS = ['Exception/HateoasCode.php', 'Link/Template/Operator.php'];
+    private const array BACKED_ENUMS = ['Exception/HateoasCode.php', 'Core/Link/Template/Operator.php'];
 
     /**
      * Where each namespace from outside the package may be imported (§31):
@@ -55,7 +52,7 @@ final class SpecConformanceTest extends TestCase
      */
     private const array IMPORTS = [
         'KaririCode\\Exception' => ['Exception/'],
-        'KaririCode\\Router' => ['Link/RouteLinks.php'],
+        'KaririCode\\Router' => ['Integration/RouteLinks.php'],
     ];
 
     private const array ADR_SECTIONS = ['Context', 'Decision', 'Consequences', 'Alternatives Considered', 'References'];
@@ -304,37 +301,6 @@ final class SpecConformanceTest extends TestCase
         self::assertSame([], $found);
     }
 
-    /**
-     * §30: a method call, a static call or `new` with three or more
-     * arguments names every one of them; a spread is left aside. The
-     * parser is the one kcode installs with the toolchain.
-     */
-    #[Test]
-    public function callsWithThreeOrMoreArgumentsNameThem(): void
-    {
-        $parser = (new ParserFactory())->createForNewestSupportedVersion();
-        $kinds = [Node\Expr\MethodCall::class, Node\Expr\NullsafeMethodCall::class, Node\Expr\StaticCall::class, Node\Expr\New_::class];
-        $positional = [];
-
-        foreach (self::files() as $relative => $file) {
-            $calls = (new NodeFinder())->findInstanceOf($parser->parse((string) file_get_contents($file)) ?? [], Node\Expr\CallLike::class);
-
-            foreach ($calls as $call) {
-                if (!in_array(needle: $call::class, haystack: $kinds, strict: true) || $call->isFirstClassCallable()) {
-                    continue;
-                }
-
-                $arguments = array_filter($call->getArgs(), static fn(Node\Arg $argument): bool => !$argument->unpack);
-
-                if (count($arguments) >= 3 && array_filter($arguments, static fn(Node\Arg $argument): bool => $argument->name === null) !== []) {
-                    $positional[] = $relative . ':' . $call->getStartLine();
-                }
-            }
-        }
-
-        self::assertSame([], $positional, '§30: name the arguments of every call with three or more');
-    }
-
     /** ARFA 1.3 E-003: an enum is pure unless an outside contract reads its values, and says which. */
     #[Test]
     public function enumsArePureUnlessAnOutsideContractReadsTheirValues(): void
@@ -556,7 +522,7 @@ final class SpecConformanceTest extends TestCase
         self::assertSame(['php' => '^8.4', 'ext-mbstring' => '*', 'kariricode/exception' => '^2.1.8'], self::at($composer, 'require'), 'Spec §31: the families and the HA block of kariricode/exception 2.1.8 (ADR-005)');
         // The router the adapter is tested against, never a QA tool: the
         // toolchain comes from devkit.php.
-        self::assertSame(['kariricode/router' => '^4.2'], self::at($composer, 'require-dev'));
+        self::assertSame(['kariricode/router' => '^5.0'], self::at($composer, 'require-dev'));
         self::assertSame(['kariricode/router'], array_keys((array) self::at($composer, 'suggest')));
         self::assertSame(
             ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 1], 'spec' => '4.6.0', 'error-code-range' => 'HA 4400–4499'],

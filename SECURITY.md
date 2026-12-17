@@ -63,7 +63,7 @@ is summarized here; the authoritative wording is in
   for advisories, and scans the tree for secrets.
 - `composer sbom` writes a CycloneDX document; CI keeps it as a build
   artifact.
-- The uritemplate-test suite in `tests/Fixtures/UriTemplate` is data, read
+- The uritemplate-test suite in `tests/Fixture/UriTemplate` is data, read
   by the tests and never run; it keeps its Apache 2.0 licence there.
 - CI installs kcode with a verified checksum, pins every action by its full
   commit SHA, and runs the dependency review on pull requests.

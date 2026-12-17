@@ -22,7 +22,7 @@ The suites need no service: the unit suite holds the uritemplate-test suite amon
 - **Prohibited.** Zero-argument getters, setters, `toArray()`/`fromArray()`, magic methods, static state, inheritance other than an exception's family base, error suppression with `@`, patterns anchored with `$`, positional arguments in a call of three or more.
 - **Immutability.** Every class is final and readonly, but the exceptions.
 - **Checked when built.** A link, a template, a resource and a page refuse a mistake in their constructors; a renderer refuses only what its format cannot carry (ADR-002, ADR-003).
-- **Templates.** A change to `UriTemplate` keeps every case of `tests/Fixtures/UriTemplate` passing; the fixtures are not edited.
+- **Templates.** A change to `UriTemplate` keeps every case of `tests/Fixture/UriTemplate` passing; the fixtures are not edited.
 - **Exceptions.** Thrown only through named constructors, with a code of `HateoasCode`; a new code takes the next free number of its range (ADR-005). A message never repeats a value it was given.
 - **Complexity.** Cyclomatic ≤ 10, cognitive ≤ 15, nesting ≤ 3, parameters ≤ 4 (§13). `tools/complexity-baseline.json` lists accepted breaches with their reasons; it may only shrink.
 - **Tests.** Every bug fix ships with a test that fails without it.

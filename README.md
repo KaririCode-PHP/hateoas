@@ -77,7 +77,7 @@ page, and points links at the named routes of kariricode/router.
 
 PHP ^8.4 with ext-mbstring, and `kariricode/exception` ^2.1.8 (the family
 bases and the HA block of codes, which 2.1.8 registers). For `RouteLinks`:
-`kariricode/router` ^4.2.
+`kariricode/router` ^5.0.
 
 ## Installation
 
@@ -92,9 +92,9 @@ An order with its links and its customer, written as HAL. The same
 ([Representations](#representations)).
 
 ```php
-use KaririCode\Hateoas\Link\Link;
-use KaririCode\Hateoas\Render\HalRenderer;
-use KaririCode\Hateoas\Resource\Resource;
+use KaririCode\Hateoas\Core\Link\Link;
+use KaririCode\Hateoas\Core\Render\HalRenderer;
+use KaririCode\Hateoas\Core\Resource\Resource;
 
 $customer = new Resource(['name' => 'Ana Souza'], [new Link('self', '/customers/3')], type: 'customers', id: '3');
 $order = new Resource(
@@ -142,8 +142,8 @@ whitespace, control character, quote, brace or `<>\^`|`, and never of the
 its template and expands into a plain link with the same attributes:
 
 ```php
-use KaririCode\Hateoas\Link\Link;
-use KaririCode\Hateoas\Link\UriTemplate;
+use KaririCode\Hateoas\Core\Link\Link;
+use KaririCode\Hateoas\Core\Link\UriTemplate;
 
 $template = new UriTemplate('/orders{?status,page*}{#section}');
 
@@ -182,8 +182,8 @@ when the total is unknown, whether more pages follow. `PageLinks` writes
 the links of the page on a path, keeping the query of the request:
 
 ```php
-use KaririCode\Hateoas\Pagination\Page;
-use KaririCode\Hateoas\Pagination\PageLinks;
+use KaririCode\Hateoas\Core\Pagination\Page;
+use KaririCode\Hateoas\Core\Pagination\PageLinks;
 
 $links = (new PageLinks())->links('/orders', ['filter' => ['status' => 'paid']], new Page(number: 2, size: 20, total: 45));
 
@@ -212,10 +212,10 @@ relation (one link as an object, several as an array) and the embedded
 resources in `_embedded`. Its CURIEs go in `curies` at the top:
 
 ```php
-use KaririCode\Hateoas\Link\Link;
-use KaririCode\Hateoas\Render\Curie;
-use KaririCode\Hateoas\Render\HalRenderer;
-use KaririCode\Hateoas\Resource\Resource;
+use KaririCode\Hateoas\Core\Link\Link;
+use KaririCode\Hateoas\Core\Render\Curie;
+use KaririCode\Hateoas\Core\Render\HalRenderer;
+use KaririCode\Hateoas\Core\Resource\Resource;
 
 $renderer = new HalRenderer([new Curie('acme', 'https://docs.acme.example/rels/{rel}')]);
 $order = new Resource(['total' => 120.5], [new Link('self', '/orders/7'), new Link('acme:refund', '/orders/7/refund')]);
@@ -233,11 +233,11 @@ embedded resource as a relationship and, once per type and id, in
 state its `meta`.
 
 ```php
-use KaririCode\Hateoas\Pagination\Page;
-use KaririCode\Hateoas\Pagination\PageLinks;
-use KaririCode\Hateoas\Render\JsonApiRenderer;
-use KaririCode\Hateoas\Resource\Resource;
-use KaririCode\Hateoas\Resource\ResourceCollection;
+use KaririCode\Hateoas\Core\Pagination\Page;
+use KaririCode\Hateoas\Core\Pagination\PageLinks;
+use KaririCode\Hateoas\Core\Render\JsonApiRenderer;
+use KaririCode\Hateoas\Core\Resource\Resource;
+use KaririCode\Hateoas\Core\Resource\ResourceCollection;
 
 $ana = new Resource(['name' => 'Ana Souza'], type: 'customers', id: '3');
 $orders = new ResourceCollection(
@@ -269,8 +269,8 @@ parameter quoted, a target beyond ASCII percent-encoded and a title beyond
 ASCII as `title*` (RFC 8187):
 
 ```php
-use KaririCode\Hateoas\Link\Link;
-use KaririCode\Hateoas\Render\LinkHeader;
+use KaririCode\Hateoas\Core\Link\Link;
+use KaririCode\Hateoas\Core\Render\LinkHeader;
 
 echo 'Link: ', (new LinkHeader())->render([
     new Link('next', '/orders?page=3'),
@@ -285,9 +285,9 @@ echo 'Link: ', (new LinkHeader())->render([
 link follows the route table instead of a copy of it:
 
 ```php
-use KaririCode\Hateoas\Link\RouteLinks;
+use KaririCode\Hateoas\Integration\RouteLinks;
+use KaririCode\Router\Core\Generator\RouteUrlGenerator;
 use KaririCode\Router\Core\RouteRegistry;
-use KaririCode\Router\Generator\RouteUrlGenerator;
 
 $router = new RouteRegistry();
 $router->get('/orders', 'OrderIndex', 'orders.index');
@@ -327,13 +327,14 @@ their reasons.
 
 | Path | Files | Role |
 |---|---|---|
-| `src/Link` | 3 | `Link`, `UriTemplate`, `RouteLinks` |
-| `src/Link/Template` | 4 | the parts of a URI template: `Expression`, `VarSpec`, `Operator`, `Encoder` (`@internal`) |
-| `src/Resource` | 3 | `Resource`, `ResourceCollection`, and the `Rules` they share (`@internal`) |
-| `src/Pagination` | 2 | `Page`, `PageLinks` |
-| `src/Render` | 4 | `HalRenderer` with `Curie`, `JsonApiRenderer`, `LinkHeader` |
+| `src/Core/Link` | 2 | `Link`, `UriTemplate` |
+| `src/Core/Link/Template` | 4 | the parts of a URI template: `Expression`, `VarSpec`, `Operator`, `Encoder` (`@internal`) |
+| `src/Core/Resource` | 3 | `Resource`, `ResourceCollection`, and the `Rules` they share (`@internal`) |
+| `src/Core/Pagination` | 2 | `Page`, `PageLinks` |
+| `src/Core/Render` | 4 | `HalRenderer` with `Curie`, `JsonApiRenderer`, `LinkHeader` |
 | `src/Exception` | 6 | `HateoasCode`, `HateoasException` and four exceptions |
-| `tests` | 14 | Unit (the uritemplate-test suite among its fixtures), Conformance |
+| `src/Integration` | 1 | `RouteLinks`, the adapter to kariricode/router |
+| `tests` | 16 | Unit (the uritemplate-test suite among its fixtures), Conformance |
 
 Details: [docs/README.md](docs/README.md). Quality gates and measured
 results: [QD-V460](docs/quality/QD-V460-COMPLIANCE.md). Working on the
@@ -390,10 +391,10 @@ of them with 500.
 | HA-4470 | `InvalidSetting` | `HypermediaConfigurationException` (Configuration) | a CURIE, the CURIEs of a renderer or the parameters of page links set up wrong |
 
 ```php
+use KaririCode\Hateoas\Core\Link\Link;
+use KaririCode\Hateoas\Core\Render\LinkHeader;
 use KaririCode\Hateoas\Exception\HateoasCode;
 use KaririCode\Hateoas\Exception\RepresentationException;
-use KaririCode\Hateoas\Link\Link;
-use KaririCode\Hateoas\Render\LinkHeader;
 
 try {
     (new LinkHeader())->render([new Link('find', '/orders{?status}', templated: true)]);
@@ -426,13 +427,13 @@ requirements the package touches, with the tests behind them:
 
 ## Compatibility
 
-The 17 `@api` types are covered: within 1.x, a release does not remove or
+The 17 `@api` types are covered: within 2.x, a release does not remove or
 rename a type, a public method, a public property, a constant or an enum
 case, and does not change a signature in a way that breaks a caller
 (KaririCode Specification 4.6 §32.3). The promise also covers the codes of
 `HateoasCode`, the expansion of every URI template and the shape of each
-representation. Message texts are not part of it; `Link\Template\Encoder`,
-`Expression`, `Operator`, `VarSpec` and `Resource\Rules` are `@internal`.
+representation. Message texts are not part of it; `Core\Link\Template\Encoder`,
+`Expression`, `Operator`, `VarSpec` and `Core\Resource\Rules` are `@internal`.
 
 ## Development
 
@@ -471,7 +472,7 @@ documentation, its links and their anchors.
 
 ## Documentation
 
-- [SPEC-001: kariricode/hateoas 1.0.0](docs/spec/SPEC-001-hateoas.md)
+- [SPEC-001: kariricode/hateoas 2.0.0](docs/spec/SPEC-001-hateoas.md)
 - [Architecture decision records](docs/adr) (5)
 - [QD-V460-COMPLIANCE: kariricode/hateoas](docs/quality/QD-V460-COMPLIANCE.md)
 - [KaririCode\Hateoas — Documentation](docs/README.md)

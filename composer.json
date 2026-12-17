@@ -36,10 +36,10 @@
         "kariricode/exception": "^2.1.8"
     },
     "require-dev": {
-        "kariricode/router": "^4.2"
+        "kariricode/router": "^5.0"
     },
     "suggest": {
-        "kariricode/router": "RouteLinks: links to named routes, through its UrlGenerator (^4.2)"
+        "kariricode/router": "RouteLinks: links to named routes, through its UrlGenerator (^5.0)"
     },
     "autoload": {
         "psr-4": {
