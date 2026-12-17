@@ -1,14 +1,12 @@
 # QD-V460-COMPLIANCE: kariricode/hateoas
 
 Quality record against KaririCode Specification 4.6.0 (§29.4), written from
-the CI run of the pull request that became 1.0.0, on 2026-12-16: every
-command below ran on PHP 8.4.28 with KaririCode Devkit 1.8.0 (`kcode.phar`, SHA-256
-`ceb1ad0875cf3ddeea85d073d5339d8b768903a0b3b40a8b9b3ce059338d025d`), the
-tools locked in `devkit.lock` and the runtime locked in `composer.lock`
-(kariricode/exception 2.1.8, kariricode/contract 2.16.0; for the suites
-kariricode/router 4.2.1). CI repeats the gates on PHP 8.4 and the suites on
-PHP 8.5 with the lowest dependencies. The component version is the first
-release (1.0.0).
+measured runs: the CI run of `main` at `a8a4af6a3797bb23d2ab40af9d0fb94d10ddb9fd`
+(2026-12-17), [run 50009467915](https://github.com/KaririCode-PHP/hateoas/actions/runs/50009467915), on PHP 8.4.28 with KaririCode Devkit
+1.8.0 (`kcode.phar`, SHA-256
+`ceb1ad0875cf3ddeea85d073d5339d8b768903a0b3b40a8b9b3ce059338d025d`) and the
+tools locked in `devkit.lock`. The component version is 2.0.0, released
+from this revision.
 
 **Status: PASS** — every §29.1 check that applies ran and passed.
 
@@ -18,17 +16,17 @@ release (1.0.0).
 
 | Check | Command | Budget | Measured | Result |
 |---|---|---|---|---|
-| Code style | `composer cs-check` | 0 files to fix, @PER-CS3x0 | Found 0 of 38 files that can be fixed | pass |
+| Code style | `composer cs-check` | 0 files to fix, @PER-CS3x0 | Found 0 of 40 files to fix | pass |
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
 | Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
 | Complexity | `composer complexity` | §13 budgets | 101 methods within the §13 budgets of the Specification 4.6.0; 0 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 22 file(s), 0 finding(s), 0 accepted by the baseline | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 22 file(s) in 58 ms, 0 finding(s), 0 accepted by the baseline | pass |
 | Instruction counts | `kcode perf:cachegrind` | the declared benchmarks against their baseline | none declared: the README states no performance number | not applicable |
 | Tests | `composer test` | every suite passes, none skipped; failOn* set | 540 tests, 1045 assertions (unit, with the 270 cases of uritemplate-test, and conformance) | pass |
-| Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | 727 mutants: 727 killed, 0 escaped; MSI 100%, covered MSI 100%, mutation code coverage 100% | pass |
-| Security | `composer security` | no advisory; secret scan clean | no advisory in the runtime or the toolchain; secret-scan: 0 finding(s); self-test ok | pass |
+| Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 100%, mutation code coverage 100%, 0 escaped | pass |
+| Security | `composer security` | no advisory; secret scan clean | no advisory, secret-scan: 0 finding(s) | pass |
 | Specification | `kcode spec:check` | 0 failed | passed (8 passed, 0 warning(s), 0 failed, 0 incomplete) | pass |
-| Examples (§17.3) | `kcode docs:examples:run` | 0 failed | 8 examples: 8 passed, 0 failed, 0 illustrative not run | pass |
+| Examples (§17.3) | `kcode docs:examples:run` | 0 failed | 8 examples: 8 passed, 0 failed, 0 illustrative not run. | pass |
 | SBOM | `composer sbom` | a CycloneDX 1.5 document | 115 components (2 runtime, 1 development, 112 toolchain), 0 unresolved requirements | pass |
 
 PHPStan and Psalm run without a baseline, and the complexity baseline
