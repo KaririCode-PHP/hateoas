@@ -1,6 +1,505 @@
 # KaririCode Hateoas
 
-Hypermedia for REST APIs on PHP 8.4. The first release is in progress.
+[![CI](https://github.com/KaririCode-PHP/hateoas/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/hateoas/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/kariricode/hateoas)](https://packagist.org/packages/kariricode/hateoas)
+[![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
+
+Hypermedia for REST APIs on PHP 8.4: links, RFC 6570 URI templates, resources and collections, rendered as HAL, JSON:API or an RFC 8288 Link header.
+
+A response that carries its links lets a client follow the API instead of
+building its URLs: the order points at its invoice, the page at the next
+one, the search at the template to fill. This package holds what a
+representation carries (state, typed links, embedded resources) as
+immutable values checked when they are built, and writes the same model as
+HAL, as a JSON:API 1.1 document or as the value of a `Link` header. It
+expands URI templates at all four levels of RFC 6570, builds the links of a
+page, and points links at the named routes of kariricode/router.
+
+## Contents
+
+- [Overview](#overview)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Links and URI templates](#links-and-uri-templates)
+- [Resources and collections](#resources-and-collections)
+- [Pages](#pages)
+- [Representations](#representations)
+- [Routes](#routes)
+- [Limits](#limits)
+- [Architecture](#architecture)
+- [Ecosystem](#ecosystem)
+- [Errors](#errors)
+- [Conformance](#conformance)
+- [Compatibility](#compatibility)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Overview
+
+- **Links checked when built.** A `Link` takes a relation by the grammar
+  of RFC 8288, a target that is a URI reference (or an RFC 6570 template
+  when `templated`) and the target attributes of HAL and RFC 8288; a value
+  out of the rules is refused with a coded error, so a renderer never meets
+  a link it cannot write
+  ([ADR-002](docs/adr/ADR-002-links-are-checked-when-built.md)).
+- **URI templates, levels 1 to 4.** `UriTemplate` parses and expands every
+  operator of RFC 6570; all 270 cases of the uritemplate-test suite pass,
+  the negative ones refused (SPEC-001 §3).
+- **Immutable representations.** `Resource` holds state, links, embedded
+  resources and an optional type and id; `ResourceCollection` holds a list
+  of them with its own links and state. No annotations, no reflection over
+  your entities
+  ([ADR-001](docs/adr/ADR-001-representations-are-immutable-values.md)).
+- **One model, three representations.** `HalRenderer`, `JsonApiRenderer`
+  and `LinkHeader` write the same values; what a format cannot carry, such
+  as a template in a `Link` header, is refused rather than dropped
+  ([ADR-003](docs/adr/ADR-003-one-model-three-representations.md)).
+- **Page links.** `PageLinks` writes `self`, `first`, `prev`, `next` and
+  `last` for a `Page`, keeping the rest of the query.
+- **Routes.** `RouteLinks` points a link at a named route of
+  kariricode/router through its `UrlGenerator`.
+- **No dependency you do not use.** The runtime needs kariricode/exception
+  and ext-mbstring; kariricode/router is a suggestion for `RouteLinks`
+  ([ADR-004](docs/adr/ADR-004-dependencies-and-the-router-adapter.md)).
+- **One code per mistake.** Every exception carries a code of the HA block,
+  4400–4499, on a family base of kariricode/exception
+  ([ADR-005](docs/adr/ADR-005-exceptions-and-the-ha-code-block.md)).
+
+## Requirements
+
+PHP ^8.4 with ext-mbstring, and `kariricode/exception` ^2.1.8 (the family
+bases and the HA block of codes, which 2.1.8 registers). For `RouteLinks`:
+`kariricode/router` ^4.2.
+
+## Installation
+
+```bash
+composer require kariricode/hateoas
+```
+
+## Usage
+
+An order with its links and its customer, written as HAL. The same
+`Resource` renders as JSON:API or feeds a `Link` header
+([Representations](#representations)).
+
+```php
+use KaririCode\Hateoas\Link\Link;
+use KaririCode\Hateoas\Render\HalRenderer;
+use KaririCode\Hateoas\Resource\Resource;
+
+$customer = new Resource(['name' => 'Ana Souza'], [new Link('self', '/customers/3')], type: 'customers', id: '3');
+$order = new Resource(
+    ['total' => 120.5, 'status' => 'paid'],
+    [
+        new Link('self', '/orders/7'),
+        new Link('invoice', '/orders/7/invoice', type: 'application/pdf'),
+        new Link('find', '/orders{?status}', templated: true),
+    ],
+    ['customer' => $customer],
+    type: 'orders',
+    id: '7',
+);
+
+echo json_encode((new HalRenderer())->render($order), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+// Content-Type: application/hal+json (HalRenderer::MEDIA_TYPE)
+```
+
+```json
+{
+    "total": 120.5,
+    "status": "paid",
+    "_links": {
+        "self": { "href": "/orders/7" },
+        "invoice": { "href": "/orders/7/invoice", "type": "application/pdf" },
+        "find": { "href": "/orders{?status}", "templated": true }
+    },
+    "_embedded": {
+        "customer": {
+            "name": "Ana Souza",
+            "_links": { "self": { "href": "/customers/3" } }
+        }
+    }
+}
+```
+
+## Links and URI templates
+
+A relation is a registered name in lowercase (`self`, `next`,
+`edit-form`) or an extension: a URI (`https://rels.acme.example/refund`)
+or, for HAL, a CURIE (`acme:refund`). A target is a URI reference, with no
+whitespace, control character, quote, brace or `<>\^`|`, and never of the
+`javascript:`, `vbscript:` or `data:` scheme. `type`, `title`, `hreflang`,
+`name`, `profile` and `deprecation` are checked too. A templated link keeps
+its template and expands into a plain link with the same attributes:
+
+```php
+use KaririCode\Hateoas\Link\Link;
+use KaririCode\Hateoas\Link\UriTemplate;
+
+$template = new UriTemplate('/orders{?status,page*}{#section}');
+
+echo $template->expand(['status' => 'paid', 'page' => ['number' => 2, 'size' => 20], 'section' => 'items']), "\n";
+// /orders?status=paid&number=2&size=20#items
+echo $template->expand(['status' => 'em análise']), "\n";
+// /orders?status=em%20an%C3%A1lise
+echo implode(', ', $template->variables()), "\n";
+// status, page, section
+
+$find = new Link('find', '/orders{?status}', templated: true);
+echo $find->expand(['status' => 'paid'])->href, "\n";
+// /orders?status=paid
+```
+
+Values are UTF-8 texts, integers, finite numbers, or lists and maps of
+them; `null` is undefined and skipped. Every operator of RFC 6570 is there:
+`{x}`, `{+x}`, `{#x}`, `{.x}`, `{/x}`, `{;x}`, `{?x}` and `{&x}`, with
+prefixes (`{x:3}`) and explosion (`{x*}`).
+
+## Resources and collections
+
+`Resource` takes its state (property names to JSON values: null, booleans,
+integers, finite numbers, UTF-8 texts and arrays of them, at most 64
+levels deep), a list of `Link`, embedded resources by relation (one
+`Resource` or a list), and an optional `type` and `id`, which JSON:API
+needs. `withLink()` and `withEmbedded()` return a copy; `linksTo('item')`
+lists the links of one relation. `ResourceCollection` takes the relation of
+its items, the items, and the links and state of the list; `withLinks()`
+adds links to a copy.
+
+## Pages
+
+`Page` says where a page stands: its number and size, and its total, or,
+when the total is unknown, whether more pages follow. `PageLinks` writes
+the links of the page on a path, keeping the query of the request:
+
+```php
+use KaririCode\Hateoas\Pagination\Page;
+use KaririCode\Hateoas\Pagination\PageLinks;
+
+$links = (new PageLinks())->links('/orders', ['filter' => ['status' => 'paid']], new Page(number: 2, size: 20, total: 45));
+
+foreach ($links as $link) {
+    echo $link->rel, ' ', rawurldecode($link->href), "\n";
+}
+// self /orders?filter[status]=paid&page[number]=2&page[size]=20
+// first /orders?filter[status]=paid&page[number]=1&page[size]=20
+// prev /orders?filter[status]=paid&page[number]=1&page[size]=20
+// next /orders?filter[status]=paid&page[number]=3&page[size]=20
+// last /orders?filter[status]=paid&page[number]=3&page[size]=20
+```
+
+The parameters default to `page[number]` and `page[size]`, as the
+JSON:API pagination examples and kariricode/query-filter use; `new
+PageLinks('page', 'per_page')` names others. `prev` is left out on the
+first page, `next` on the last, and `last` when the total is unknown; a
+page past the end points `prev` at the last page.
+
+## Representations
+
+### HAL
+
+`HalRenderer` writes the state as properties, the links in `_links` by
+relation (one link as an object, several as an array) and the embedded
+resources in `_embedded`. Its CURIEs go in `curies` at the top:
+
+```php
+use KaririCode\Hateoas\Link\Link;
+use KaririCode\Hateoas\Render\Curie;
+use KaririCode\Hateoas\Render\HalRenderer;
+use KaririCode\Hateoas\Resource\Resource;
+
+$renderer = new HalRenderer([new Curie('acme', 'https://docs.acme.example/rels/{rel}')]);
+$order = new Resource(['total' => 120.5], [new Link('self', '/orders/7'), new Link('acme:refund', '/orders/7/refund')]);
+
+echo json_encode($renderer->render($order), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+// {"total":120.5,"_links":{"self":{"href":"/orders/7"},"acme:refund":{"href":"/orders/7/refund"},"curies":[{"name":"acme","href":"https://docs.acme.example/rels/{rel}","templated":true}]}}
+```
+
+### JSON:API
+
+`JsonApiRenderer` writes a JSON:API 1.1 document: each resource as a
+resource object (`type`, `id`, `attributes`, `relationships`, `links`), each
+embedded resource as a relationship and, once per type and id, in
+`included`; a collection's links become the document's `links` and its
+state its `meta`.
+
+```php
+use KaririCode\Hateoas\Pagination\Page;
+use KaririCode\Hateoas\Pagination\PageLinks;
+use KaririCode\Hateoas\Render\JsonApiRenderer;
+use KaririCode\Hateoas\Resource\Resource;
+use KaririCode\Hateoas\Resource\ResourceCollection;
+
+$ana = new Resource(['name' => 'Ana Souza'], type: 'customers', id: '3');
+$orders = new ResourceCollection(
+    'orders',
+    [
+        new Resource(['total' => 120.5], embedded: ['customer' => $ana], type: 'orders', id: '7'),
+        new Resource(['total' => 15.9], embedded: ['customer' => $ana], type: 'orders', id: '8'),
+    ],
+    (new PageLinks())->links('/orders', [], new Page(number: 1, size: 2, total: 3)),
+    ['total' => 3],
+);
+
+$document = (new JsonApiRenderer())->render($orders);
+echo json_encode($document['included'], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+// [{"type":"customers","id":"3","attributes":{"name":"Ana Souza"}}]
+echo json_encode($document['meta'], JSON_THROW_ON_ERROR), "\n";
+// {"total":3}
+// Content-Type: application/vnd.api+json (JsonApiRenderer::MEDIA_TYPE)
+```
+
+Every resource needs a type and an id; member names follow the rules of
+JSON:API, inside attribute values too; a links object takes one link per
+relation and no template.
+
+### Link header
+
+`LinkHeader` writes the value of an HTTP `Link` header, with each
+parameter quoted, a target beyond ASCII percent-encoded and a title beyond
+ASCII as `title*` (RFC 8187):
+
+```php
+use KaririCode\Hateoas\Link\Link;
+use KaririCode\Hateoas\Render\LinkHeader;
+
+echo 'Link: ', (new LinkHeader())->render([
+    new Link('next', '/orders?page=3'),
+    new Link('help', '/ajuda', title: 'Ajuda — pedidos'),
+]), "\n";
+// Link: </orders?page=3>; rel="next", </ajuda>; rel="help"; title*=UTF-8''Ajuda%20%E2%80%94%20pedidos
+```
+
+## Routes
+
+`RouteLinks` asks kariricode/router for the URL of a named route, so a
+link follows the route table instead of a copy of it:
+
+```php
+use KaririCode\Hateoas\Link\RouteLinks;
+use KaririCode\Router\Core\RouteRegistry;
+use KaririCode\Router\Generator\RouteUrlGenerator;
+
+$router = new RouteRegistry();
+$router->get('/orders', 'OrderIndex', 'orders.index');
+$router->get('/orders/{id:int}', 'OrderShow', 'orders.show');
+
+$links = new RouteLinks(new RouteUrlGenerator($router));
+
+echo $links->link('self', 'orders.show', ['id' => 7])->href, "\n";
+// /orders/7
+echo $links->link('collection', 'orders.index', query: ['status' => 'paid'])->href, "\n";
+// /orders?status=paid
+```
+
+An unknown route or a parameter that breaks its type comes back as the
+router's own exception.
+
+## Limits
+
+- The renderers return arrays for `json_encode()`. HAL writes a resource as
+  an object, and an empty PHP array encodes as `[]`, so a HAL resource with
+  no property, link or embedded resource is refused (HA_4444).
+- JSON:API: relationships carry their data only (no relationship links or
+  meta), a link relation must also be a member name (a CURIE or a URI is
+  refused), and HAL's `name`, `profile` and `deprecation` are left out.
+  `@`-members are not written: a processor ignores them.
+- An `id` or `type` in the state must hold the identity of the resource
+  when it is rendered as JSON:API; it is set aside from the attributes.
+- A `Link` header carries `rel`, `type`, `hreflang` and `title`; `anchor`,
+  `media` and the other parameters of RFC 8288 are not written.
+- `PageLinks` writes offset pages (number and size); cursor pages are
+  links you build with `Link`.
+
+[SPEC-001 §6](docs/spec/SPEC-001-hateoas.md#6-known-limits) lists them with
+their reasons.
+
+## Architecture
+
+| Path | Files | Role |
+|---|---|---|
+| `src/Link` | 3 | `Link`, `UriTemplate`, `RouteLinks` |
+| `src/Link/Template` | 4 | the parts of a URI template: `Expression`, `VarSpec`, `Operator`, `Encoder` (`@internal`) |
+| `src/Resource` | 3 | `Resource`, `ResourceCollection`, and the `Rules` they share (`@internal`) |
+| `src/Pagination` | 2 | `Page`, `PageLinks` |
+| `src/Render` | 4 | `HalRenderer` with `Curie`, `JsonApiRenderer`, `LinkHeader` |
+| `src/Exception` | 6 | `HateoasCode`, `HateoasException` and four exceptions |
+| `tests` | 14 | Unit (the uritemplate-test suite among its fixtures), Conformance |
+
+Details: [docs/README.md](docs/README.md). Quality gates and measured
+results: [QD-V460](docs/quality/QD-V460-COMPLIANCE.md). Working on the
+package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy:
+[SECURITY.md](SECURITY.md).
+
+## Ecosystem
+
+```text
+handler ─▶ Resource / ResourceCollection ─┬─ HalRenderer     ─▶ application/hal+json
+             ▲          ▲                 ├─ JsonApiRenderer ─▶ application/vnd.api+json
+             │          │                 └─ LinkHeader      ─▶ Link: header value
+   Link ─────┘    PageLinks(Page)
+     ▲
+     └── RouteLinks ─▶ kariricode/router UrlGenerator
+kariricode/exception ^2.1.8   family bases · HA 4400–4499
+```
+
+The package builds on kariricode/exception and links to kariricode/router
+without requiring it. A handler builds the representation; the HTTP layer,
+such as kariricode/http, encodes it and sets `Content-Type` and `Link`;
+kariricode/query-filter reads the `filter`, `sort` and `page` the page
+links carry forward.
+
+## Errors
+
+Codes come from block 4400–4499, which CODE-BLOCKS.md of
+`kariricode/exception` registers for kariricode/hateoas under the prefix
+HA. `$e->errorCode` is the `HateoasCode` case and `getCode()` its integer;
+messages start with `[HA_44xx]`, name the rule, and never repeat a value
+they were given (Specification E-047). Every exception implements
+`HateoasException` and extends the kariricode/exception base of its family
+([ADR-005](docs/adr/ADR-005-exceptions-and-the-ha-code-block.md)). These
+are mistakes of the code that builds the response, so an API answers each
+of them with 500.
+
+| Code | `HateoasCode` case | Exception (family) | Meaning |
+|---|---|---|---|
+| HA-4400 | `InvalidHref` | `InvalidLinkException` (Validation) | a target that is no URI reference, or of a scheme a client would run |
+| HA-4401 | `InvalidRelation` | `InvalidLinkException` (Validation) | a relation out of the grammar |
+| HA-4402 | `InvalidAttribute` | `InvalidLinkException` (Validation) | a `type`, `title`, `hreflang`, `name`, `profile` or `deprecation` out of its rule |
+| HA-4403 | `InvalidTemplate` | `InvalidLinkException` (Validation) | a URI template out of RFC 6570, with the offset |
+| HA-4404 | `InvalidTemplateValue` | `InvalidLinkException` (Validation) | a value a template cannot expand |
+| HA-4420 | `InvalidState` | `InvalidResourceException` (Validation) | state JSON cannot encode as it is |
+| HA-4421 | `InvalidEmbedded` | `InvalidResourceException` (Validation) | embedded resources or items out of the rules |
+| HA-4422 | `InvalidIdentity` | `InvalidResourceException` (Validation) | a type or an id out of the rules, or an id without a type |
+| HA-4423 | `InvalidPage` | `InvalidResourceException` (Validation) | a page number, size or total out of range, or a query of something else |
+| HA-4424 | `InvalidLinks` | `InvalidResourceException` (Validation) | links that are not a list of `Link` |
+| HA-4440 | `UnrenderableLink` | `RepresentationException` (Validation) | a link the format cannot carry |
+| HA-4441 | `MissingIdentity` | `RepresentationException` (Validation) | a resource without type and id in a JSON:API document |
+| HA-4442 | `InvalidMemberName` | `RepresentationException` (Validation) | a member name the format forbids or reserves |
+| HA-4443 | `ConflictingResource` | `RepresentationException` (Validation) | two different resources with one type and id |
+| HA-4444 | `UnrenderableResource` | `RepresentationException` (Validation) | a HAL resource with nothing to write |
+| HA-4470 | `InvalidSetting` | `HypermediaConfigurationException` (Configuration) | a CURIE, the CURIEs of a renderer or the parameters of page links set up wrong |
+
+```php
+use KaririCode\Hateoas\Exception\HateoasCode;
+use KaririCode\Hateoas\Exception\RepresentationException;
+use KaririCode\Hateoas\Link\Link;
+use KaririCode\Hateoas\Render\LinkHeader;
+
+try {
+    (new LinkHeader())->render([new Link('find', '/orders{?status}', templated: true)]);
+} catch (RepresentationException $e) {
+    var_dump($e->errorCode === HateoasCode::UnrenderableLink);   // bool(true)
+    echo $e->getMessage(), "\n";   // [HA_4440] A Link header takes no URI template.
+}
+```
+
+## Conformance
+
+This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and
+ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record,
+measured on the CI run of the revision, is
+[QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md).
+
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | 4.6.0 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 1 |
+| Error codes | HA 4400–4499 |
+
+The formats it writes, and the editions it follows: RFC 8288 (Web
+Linking), RFC 6570 (URI Template), RFC 8187 (header parameter encoding),
+draft-kelly-json-hal-11 (HAL) and JSON:API 1.1
+([SPEC-001 §1](docs/spec/SPEC-001-hateoas.md#1-scope)). The ASVS 5.0
+requirements the package touches, with the tests behind them:
+[SECURITY.md](SECURITY.md#asvs-50-requirement-map).
+
+## Compatibility
+
+The 17 `@api` types are covered: within 1.x, a release does not remove or
+rename a type, a public method, a public property, a constant or an enum
+case, and does not change a signature in a way that breaks a caller
+(KaririCode Specification 4.6 §32.3). The promise also covers the codes of
+`HateoasCode`, the expansion of every URI template and the shape of each
+representation. Message texts are not part of it; `Link\Template\Encoder`,
+`Expression`, `Operator`, `VarSpec` and `Resource\Rules` are `@internal`.
+
+## Development
+
+The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit)
+(`kcode`): `devkit.php` pins them, `devkit.lock` locks what they install,
+and they run the configs committed at the root; `require-dev` holds only
+kariricode/router, which `RouteLinks` is tested against. Install kcode
+1.8.0 once, on PHP 8.4, then:
+
+```bash
+composer install    # the runtime and the router, from composer.lock
+kcode init          # the toolchain pinned in devkit.php, into .kcode/
+composer check      # every gate CI runs, in order
+composer security   # validate, audit of both locks, secret scan
+composer sbom       # CycloneDX 1.5 to sbom.cdx.json
+```
+
+| Composer script | Runs | Checks |
+|---|---|---|
+| `cs-check`, `cs-fix` | `kcode cs:fix --check`, `kcode cs:fix` | PER Coding Style 3.0 |
+| `phpstan` | `kcode run phpstan analyse` | PHPStan at level max, no baseline |
+| `psalm` | `kcode run psalm` | Psalm at error level 1, no baseline |
+| `complexity` | `kcode complexity` | the budgets of Spec §13 |
+| `perf-audit` | `kcode perf:audit` | the loops of Spec §13.3 |
+| `test`, `test-unit`, `test-conformance` | `kcode test` | every suite, or one |
+| `mutation` | `kcode run infection` | MSI and covered MSI of at least 80%, over the unit suite |
+| `check` | the scripts above, in CI order | every gate |
+| `security` | `composer audit` of both locks, `kcode secret:scan` | advisories and secrets |
+| `sbom` | `kcode sbom` | a CycloneDX 1.5 SBOM |
+| `assure` | `kcode assure` | the gates of `check` and the dependency audit, as one decision |
+
+`kcode spec:check` checks `composer.json` and the root configs against the
+Specification, `kcode docs:examples:run` runs the PHP examples of this
+README, and `kcode docs:verify`, `docs:lint` and `docs:references` check the
+documentation, its links and their anchors.
+
+## Documentation
+
+- [SPEC-001: kariricode/hateoas 1.0.0](docs/spec/SPEC-001-hateoas.md)
+- [Architecture decision records](docs/adr) (5)
+- [QD-V460-COMPLIANCE: kariricode/hateoas](docs/quality/QD-V460-COMPLIANCE.md)
+- [KaririCode\Hateoas — Documentation](docs/README.md)
+
+## Security
+
+A link often carries values that came from a request: a search term, a
+filter, an identifier. Template expansion and page links encode every value
+for its place in the URI, targets of the `javascript:`, `vbscript:` and
+`data:` schemes are refused, and the `Link` header quotes and encodes what
+it writes, so no value can change the structure of a URI or a header (ASVS
+5.0 V1.2.1, V1.2.2). The renderers build arrays for `json_encode()`, never
+JSON text by hand (V1.2.3). See [SECURITY.md](SECURITY.md) for the threat
+model.
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
+please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/hateoas/issues); pull
+requests must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

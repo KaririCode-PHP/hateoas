@@ -1,0 +1,71 @@
+# Security Policy
+
+## Supported versions
+
+| Version | Supported |
+|---|---|
+| 1.x | yes |
+
+## Reporting a vulnerability
+
+Report it privately through GitHub's
+[security advisories](https://github.com/KaririCode-PHP/hateoas/security/advisories/new),
+or by e-mail to walmir.silva@kariricode.org. Please do not open a public
+issue.
+
+## Threat model
+
+The handler builds a representation, and some of what it holds comes from
+the request: an identifier in a path, a search term in a template, the
+filters a page link carries forward. The package writes URIs, JSON values
+and a header value from them, so that no value changes the structure of
+what it lands in. It defends these things:
+
+| Threat | Defence |
+|---|---|
+| A value that changes a URI: `?status=paid&admin=1` as a search term, `../` in a path | template expansion encodes every value for its operator by RFC 6570, and page links encode the query by RFC 3986 (SPEC-001 §3, §4) |
+| A target a client would run: `javascript:`, `vbscript:`, `data:` | refused in any letter case, in a target, a template, an expansion, a `profile` or a `deprecation` (HA_4400, HA_4402) |
+| Header injection through a link: a line break, a quote or `>` in a target, a title or a type | targets and attributes hold no control character, quote or `<>`; header parameters are quoted with `"` and `\` escaped, non-ASCII targets percent-encoded and non-ASCII titles written by RFC 8187 (SPEC-001 §5.3) |
+| A template that hides an expression in a literal, or a value that is not text | the grammar is checked when the template is parsed, with the offset of the mistake; values are texts, integers, finite numbers, lists and maps (HA_4403, HA_4404) |
+| JSON built by hand, or values JSON cannot encode as they are | the renderers return arrays for `json_encode()`; state holds only JSON values, valid UTF-8, at most 64 levels deep (HA_4420) |
+| A response that differs from what the handler built | what a format cannot carry is refused, never dropped (ADR-003) |
+| Input in logs through an exception | messages name the rule and never repeat a value (E-047) |
+
+Out of scope, by design:
+
+- Which links a user may see: the handler decides which links to add;
+  a link to an action the user may not take tells them it exists.
+- The response: `Content-Type`, the `Link` header and the body are written
+  by the HTTP layer, with the media type constants of the renderers.
+- What a client does with a link it follows: the package checks the
+  target's form and scheme, not where it leads; an absolute target to
+  another host is allowed.
+
+## ASVS 5.0 requirement map
+
+The target is level 1; ASVS verifies applications, so each row names what
+the package does and what stays with the application. The requirement text
+is summarized here; the authoritative wording is in
+[OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0), chapter V1.
+
+| Requirement | Level | What the package does | Left to the application | Evidence |
+|---|---|---|---|---|
+| V1.2.1 output encoding for an HTTP response is relevant for the context, such as HTTP header fields | 1 | the `Link` header value is quoted and escaped, targets beyond ASCII percent-encoded, titles beyond ASCII by RFC 8187; no link holds a control character | write the value as the header, with the HTTP layer | `LinkHeaderTest`, `LinkTest::aTargetOutOfTheRulesIsRefused` |
+| V1.2.2 untrusted data in a URL built dynamically is encoded for its context, and only safe protocols are allowed | 1 | values are encoded by RFC 6570 in templates and by RFC 3986 in page links; `javascript:`, `vbscript:` and `data:` targets are refused | build links with templates or `PageLinks` rather than by concatenation | `UriTemplateTest`, `PageLinksTest`, `LinkTest::aTargetOfASchemeAClientWouldRunIsRefused` |
+| V1.2.3 output encoding or escaping is used when building JSON | 1 | the renderers build arrays, never JSON text; the state holds only values JSON can encode as they are | encode with `json_encode()` and `JSON_THROW_ON_ERROR` | `ResourceTest`, `HalRendererTest`, `JsonApiRendererTest` |
+
+## Supply chain
+
+- Runtime dependencies: `kariricode/exception`, the family bases and the
+  code table, which needs `kariricode/contract`; and `ext-mbstring`.
+- `composer.lock` is committed. `composer security` validates the manifest,
+  audits the runtime lock and the toolchain lock (`.kcode/composer.lock`)
+  for advisories, and scans the tree for secrets.
+- `composer sbom` writes a CycloneDX document; CI keeps it as a build
+  artifact.
+- The uritemplate-test suite in `tests/Fixtures/UriTemplate` is data, read
+  by the tests and never run; it keeps its Apache 2.0 licence there.
+- CI installs kcode with a verified checksum, pins every action by its full
+  commit SHA, and runs the dependency review on pull requests.
+- Release tags are created and signed by the maintainer (Specification 4.6
+  §32.2).
