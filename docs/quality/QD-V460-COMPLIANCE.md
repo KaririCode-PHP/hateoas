@@ -1,8 +1,8 @@
 # QD-V460-COMPLIANCE: kariricode/hateoas
 
 Quality record against KaririCode Specification 4.6.0 (§29.4), written from
-the gates of the revision that becomes 1.0.0, on 2026-12-16: every command
-below ran on PHP 8.4.28 with KaririCode Devkit 1.8.0 (`kcode.phar`, SHA-256
+the CI run of the pull request that became 1.0.0, on 2026-12-16: every
+command below ran on PHP 8.4.28 with KaririCode Devkit 1.8.0 (`kcode.phar`, SHA-256
 `ceb1ad0875cf3ddeea85d073d5339d8b768903a0b3b40a8b9b3ce059338d025d`), the
 tools locked in `devkit.lock` and the runtime locked in `composer.lock`
 (kariricode/exception 2.1.8, kariricode/contract 2.16.0; for the suites
@@ -24,7 +24,7 @@ release (1.0.0).
 | Complexity | `composer complexity` | §13 budgets | 101 methods within the §13 budgets of the Specification 4.6.0; 0 accepted breaches | pass |
 | Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 22 file(s), 0 finding(s), 0 accepted by the baseline | pass |
 | Instruction counts | `kcode perf:cachegrind` | the declared benchmarks against their baseline | none declared: the README states no performance number | not applicable |
-| Tests | `composer test` | every suite passes, none skipped; failOn* set | 540 tests, 1046 assertions (unit, with the 270 cases of uritemplate-test, and conformance) | pass |
+| Tests | `composer test` | every suite passes, none skipped; failOn* set | 540 tests, 1045 assertions (unit, with the 270 cases of uritemplate-test, and conformance) | pass |
 | Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | 727 mutants: 727 killed, 0 escaped; MSI 100%, covered MSI 100%, mutation code coverage 100% | pass |
 | Security | `composer security` | no advisory; secret scan clean | no advisory in the runtime or the toolchain; secret-scan: 0 finding(s); self-test ok | pass |
 | Specification | `kcode spec:check` | 0 failed | passed (8 passed, 0 warning(s), 0 failed, 0 incomplete) | pass |
@@ -46,10 +46,21 @@ was removed, or at missing cases, which were added.
 | HAL | draft-kelly-json-hal-11 | `HalRendererTest`, `CurieTest` |
 | JSON:API | 1.1 | `JsonApiRendererTest` |
 
+## Lowest dependencies
+
+`composer update --prefer-lowest` resolves kariricode/exception 2.1.8,
+kariricode/contract 2.14.1 and kariricode/router 4.2.0; the suites pass on
+them on PHP 8.5.13 (540 tests, 1045 assertions).
+
 ## Reproduction
 
-CI repeats every row above on each push to `main` and on pull requests;
-the record of the run that published 1.0.0 is added after it.
+CI repeats every row above on each push to `main` and on pull requests.
+The run of pull request #1, at commit
+`001b4e12653c9bbeff27f9bd65c806bbf12d567c`, passed every job:
+[run 49943617867](https://github.com/KaririCode-PHP/hateoas/actions/runs/49943617867).
+The first run of `main`, at commit `1b288e5460f176d0b5a60b2c87fba8d871f3501e`
+(the merge of pull request #1), is
+[run 49944490185](https://github.com/KaririCode-PHP/hateoas/actions/runs/49944490185).
 
 ## Not automated
 
