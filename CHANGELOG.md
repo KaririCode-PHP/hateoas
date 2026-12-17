@@ -32,6 +32,8 @@ names and their code, and only their namespaces change.
   support they share (`Fixtures` becomes `Fixture`).
 - The tests run against kariricode/router ^5.0, which moved its folders
   the same way.
+- The lock moves to kariricode/contract 2.16.1, kariricode/exception
+  2.1.12 and kariricode/router 5.0.0.
 
 ### Added
 
