@@ -1,4 +1,4 @@
-# SPEC-001 — kariricode/hateoas 1.0.0
+# SPEC-001 — kariricode/hateoas 2.0.0
 
 **Status:** Accepted
 **Date:** 2026-12-16
@@ -32,17 +32,17 @@ and the text of a header value.
 
 | Type | Tier | Role |
 |---|---|---|
-| `Link\Link` | `@api` | a relation, a target and its attributes |
-| `Link\UriTemplate` | `@api` | a parsed RFC 6570 template: `expand()`, `variables()` |
-| `Link\RouteLinks` | `@api` | links to named routes of kariricode/router |
-| `Link\Template\Expression`, `VarSpec`, `Operator`, `Encoder` | `@internal` | the parts of a template |
-| `Resource\Resource` | `@api` | state, links, embedded resources, type and id |
-| `Resource\ResourceCollection` | `@api` | a relation, its items, and the links and state of the list |
-| `Resource\Rules` | `@internal` | the checks a resource and a collection share |
-| `Pagination\Page`, `PageLinks` | `@api` | where a page stands; its links |
-| `Render\HalRenderer`, `Curie` | `@api` | HAL, with its CURIEs |
-| `Render\JsonApiRenderer` | `@api` | JSON:API 1.1 |
-| `Render\LinkHeader` | `@api` | the value of a `Link` header |
+| `Core\Link\Link` | `@api` | a relation, a target and its attributes |
+| `Core\Link\UriTemplate` | `@api` | a parsed RFC 6570 template: `expand()`, `variables()` |
+| `Integration\RouteLinks` | `@api` | links to named routes of kariricode/router |
+| `Core\Link\Template\Expression`, `VarSpec`, `Operator`, `Encoder` | `@internal` | the parts of a template |
+| `Core\Resource\Resource` | `@api` | state, links, embedded resources, type and id |
+| `Core\Resource\ResourceCollection` | `@api` | a relation, its items, and the links and state of the list |
+| `Core\Resource\Rules` | `@internal` | the checks a resource and a collection share |
+| `Core\Pagination\Page`, `PageLinks` | `@api` | where a page stands; its links |
+| `Core\Render\HalRenderer`, `Curie` | `@api` | HAL, with its CURIEs |
+| `Core\Render\JsonApiRenderer` | `@api` | JSON:API 1.1 |
+| `Core\Render\LinkHeader` | `@api` | the value of a `Link` header |
 | `Exception\HateoasCode`, `HateoasException` and four exceptions | `@api` | §7 |
 
 Every type but the exceptions is `final readonly`; nothing holds static
@@ -85,7 +85,7 @@ its Appendix A: simple, `+`, `#`, `.`, `/`, `;`, `?` and `&`, with prefix
 - Every example and test of the uritemplate-test suite MUST pass: the
   examples by level and by section, the extended tests, and the negative
   tests, which MUST be refused. The suite is kept in
-  `tests/Fixtures/UriTemplate` with its Apache 2.0 licence (UriTemplateTest).
+  `tests/Fixture/UriTemplate` with its Apache 2.0 licence (UriTemplateTest).
 - A template that breaks the grammar MUST be refused with the character
   offset where it breaks: an unclosed or nested expression, an empty one, a
   literal with a space, a control character, `"`, `<`, `>`, `\`, `^`,

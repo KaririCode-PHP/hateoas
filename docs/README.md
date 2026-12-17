@@ -1,6 +1,6 @@
 # KaririCode\Hateoas — Documentation
 
-Where each decision about `kariricode/hateoas` 1.0.0 is written down, and how to verify it. The package follows KaririCode Specification 4.6.0 and ARFA 1.3 level 1, and links to the routes of kariricode/router.
+Where each decision about `kariricode/hateoas` 2.0.0 is written down, and how to verify it. The package follows KaririCode Specification 4.6.0 and ARFA 1.3 level 1, and links to the routes of kariricode/router.
 
 ## Architecture
 
@@ -51,17 +51,19 @@ Where each decision about `kariricode/hateoas` 1.0.0 is written down, and how to
 
 ```text
 kariricode-hateoas/
-├── src/
-│   ├── Link/             Link, UriTemplate, RouteLinks
-│   │   └── Template/     Expression, VarSpec, Operator, Encoder (@internal)
-│   ├── Resource/         Resource, ResourceCollection, Rules (@internal)
-│   ├── Pagination/       Page, PageLinks
-│   ├── Render/           HalRenderer, Curie, JsonApiRenderer, LinkHeader
-│   └── Exception/        HateoasCode, HateoasException and four exceptions
+├── src/                  the roles of Specification §31
+│   ├── Core/
+│   │   ├── Link/         Link, UriTemplate
+│   │   │   └── Template/ Expression, VarSpec, Operator, Encoder (@internal)
+│   │   ├── Resource/     Resource, ResourceCollection, Rules (@internal)
+│   │   ├── Pagination/   Page, PageLinks
+│   │   └── Render/       HalRenderer, Curie, JsonApiRenderer, LinkHeader
+│   ├── Exception/        HateoasCode, HateoasException and four exceptions
+│   └── Integration/      RouteLinks, the adapter to kariricode/router
 ├── tests/
-│   ├── Unit/             links and templates, resources, pages, each renderer, the exceptions
-│   ├── Conformance/      Specification 4.6.0 rules over src/, the code block registry
-│   └── Fixtures/         the uritemplate-test suite, with its licence
+│   ├── Unit/             links and templates, resources, pages, each renderer, the exceptions, RouteLinks
+│   ├── Conformance/      Specification 4.6.0 rules over src/, §30 and §31, the code block registry
+│   └── Fixture/          the uritemplate-test suite, with its licence
 └── docs/                 ADRs, SPEC-001, the quality record
 ```
 
@@ -70,6 +72,6 @@ kariricode-hateoas/
 ```bash
 composer check                      # every gate, in CI order
 kcode test --testsuite=unit         # the behaviour, the uritemplate-test suite among it
-kcode test --testsuite=conformance  # Specification 4.6.0 over src/, and the registry
+kcode test --testsuite=conformance  # Specification 4.6.0 over src/, §30, §31 and the registry
 kcode docs:examples:run             # the PHP examples of the README
 ```
