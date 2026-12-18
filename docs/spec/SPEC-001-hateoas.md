@@ -1,4 +1,4 @@
-# SPEC-001 — kariricode/hateoas 2.0.0
+# SPEC-001 — kariricode/hateoas 3.0.0
 
 **Status:** Accepted
 **Date:** 2026-12-16
@@ -43,7 +43,8 @@ and the text of a header value.
 | `Core\Render\HalRenderer`, `Curie` | `@api` | HAL, with its CURIEs |
 | `Core\Render\JsonApiRenderer` | `@api` | JSON:API 1.1 |
 | `Core\Render\LinkHeader` | `@api` | the value of a `Link` header |
-| `Exception\HateoasCode`, `HateoasException` and four exceptions | `@api` | §7 |
+| `Exception\HateoasCode`, `HateoasException`, the interfaces `InvalidLinkException`, `InvalidResourceException` and `RepresentationException`, and 17 final exceptions | `@api` | §7 |
+| `Enum\JsonApiObject` | `@api` | the JSON:API object of a member name, as a failure names it |
 
 Every type but the exceptions is `final readonly`; nothing holds static
 state. Values are checked in their constructors (SpecConformanceTest).
@@ -210,19 +211,28 @@ JSON:API 1.0 reserved `links` and `relationships` inside attribute values;
 ## 7. Errors
 
 Codes of block 4400–4499, prefix HA, as CODE-BLOCKS.md of
-kariricode/exception registers them; see the table in the README and
-[ADR-005](../adr/ADR-005-exceptions-and-the-ha-code-block.md). A message
-names the rule and, for a template, the offset; it never repeats a value it
-was given: a variable name is repeated only after the template grammar has
-accepted it (ExceptionsTest, CodeBlockRegistryTest).
+kariricode/exception registers them; see the table in the README,
+[ADR-005](../adr/ADR-005-exceptions-and-the-ha-code-block.md) and
+[ADR-006](../adr/ADR-006-one-class-per-failure.md). Each code has its own
+final class, built only by its named constructors, one per rule, which take
+no text. Every failure is `Configuration`, a mistake of the code that builds
+the response, but HA_4425, a query of the request that page links cannot
+carry, which is `Validation`. A message names the rule and, for a template,
+the offset; it never repeats a value it was given: a variable name is
+repeated only after the template grammar has accepted it, and what varies is
+typed data on the failure (NamedConstructorsTest, ExceptionShapeTest,
+CodeBlockRegistryTest).
 
 ## 8. Conformance
 
-SpecConformanceTest checks src/ against Specification 4.6.0: one type per
+SpecConformanceTest checks src/ against Specification 4.8.1: one type per
 file in its namespace, tiers, `final readonly`, no static state, typed
 constants, backed enums only with an outside contract (E-003), patterns
 anchored with `\z`, named arguments in calls of three or more, exceptions
 built by named constructors on a family base, imports where they belong,
 the five comment criteria, ADR and SPEC references, and the pinned supply
 chain. The quality record of a revision is
-[QD-V460-COMPLIANCE](../quality/QD-V460-COMPLIANCE.md).
+[QD-V480-COMPLIANCE](../quality/QD-V480-COMPLIANCE.md). The lanes
+`hateoas-hal` and `hateoas-jsonapi` keep the speed of the representations
+within 1% of their baseline (§13.4,
+[ADR-007](../adr/ADR-007-instruction-lanes.md)).

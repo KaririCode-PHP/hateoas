@@ -61,3 +61,13 @@ wrong. Specification E-047 keeps input out of messages that reach logs.
 - kariricode/exception CODE-BLOCKS.md:
   https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
 - KaririCode Specification 4.6.0, E-047.
+
+## Amendment — 3.0.0 (2026-12-18)
+
+ADR-006 gives each code its own final class: the four exceptions of this
+record become 17, and `InvalidLinkException`, `InvalidResourceException` and
+`RepresentationException` the interfaces of their blocks. Every code moves to
+`Configuration`, which an API answers with 500 as the consequences above say,
+except the query of a request that page links cannot carry, which takes the
+new code HA_4425 `InvalidPageQuery`, a `Validation` failure (4420–4439 keeps
+its area: a resource, a collection or a page).

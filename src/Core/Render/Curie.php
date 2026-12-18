@@ -6,7 +6,7 @@ namespace KaririCode\Hateoas\Core\Render;
 
 use KaririCode\Hateoas\Core\Link\UriTemplate;
 use KaririCode\Hateoas\Exception\HypermediaConfigurationException;
-use KaririCode\Hateoas\Exception\InvalidLinkException;
+use KaririCode\Hateoas\Exception\InvalidTemplateException;
 
 // ── Value: Curie ─────────────────────────────────────────────────────
 // A HAL CURIE: a short prefix for the documentation of custom relations.
@@ -44,17 +44,17 @@ final readonly class Curie
         public string $href,
     ) {
         if (preg_match(self::NAME, $name) !== 1) {
-            throw HypermediaConfigurationException::invalidSetting('curie', 'is named by a letter or "_", then letters, digits, "_", "." and "-"');
+            throw HypermediaConfigurationException::curieName($name);
         }
 
         try {
             $variables = (new UriTemplate($href))->variables();
-        } catch (InvalidLinkException $error) {
-            throw HypermediaConfigurationException::invalidSetting(setting: 'curie', rule: 'has an href that is a URI template of RFC 6570', previous: $error);
+        } catch (InvalidTemplateException $error) {
+            throw HypermediaConfigurationException::curieTemplate($error);
         }
 
         if ($variables !== ['rel']) {
-            throw HypermediaConfigurationException::invalidSetting('curie', 'has an href template with the one variable {rel}');
+            throw HypermediaConfigurationException::curieWithoutRel();
         }
     }
 }

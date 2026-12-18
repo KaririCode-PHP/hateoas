@@ -11,6 +11,8 @@ use KaririCode\Hateoas\Core\Link\Template\VarSpec;
 use KaririCode\Hateoas\Core\Link\UriTemplate;
 use KaririCode\Hateoas\Exception\HateoasCode;
 use KaririCode\Hateoas\Exception\InvalidLinkException;
+use KaririCode\Hateoas\Exception\InvalidTemplateException;
+use KaririCode\Hateoas\Exception\InvalidTemplateValueException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -26,7 +28,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(VarSpec::class)]
 #[CoversClass(Operator::class)]
 #[CoversClass(Encoder::class)]
-#[CoversClass(InvalidLinkException::class)]
+#[CoversClass(InvalidTemplateException::class)]
+#[CoversClass(InvalidTemplateValueException::class)]
 final class UriTemplateTest extends TestCase
 {
     private const string FIXTURES = __DIR__ . '/../../../Fixture/UriTemplate/';

@@ -4,63 +4,35 @@ declare(strict_types=1);
 
 namespace KaririCode\Hateoas\Exception;
 
-use KaririCode\Exception\ValidationException;
-
 // ── Exception: RepresentationException ───────────────────────────────
-// What a representation cannot carry.
+// A resource a representation cannot render (codes 4440–4444).
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Thrown when a renderer is given what its format cannot express: a URI
- * template in a Link header or a JSON:API links object, two links of one
- * relation in a JSON:API links object, a resource without a type and an id
- * in a JSON:API document, a member name JSON:API does not allow, two
- * different resources with one identity, a property or relation HAL
- * reserves, or a HAL resource with nothing to write.
+ * A resource or a link that a representation cannot render: a link it
+ * cannot carry, a missing identity, a member name it forbids or reserves,
+ * two resources with one identity, a HAL resource with nothing to write.
  *
- * Preconditions: built only through the named constructors.
+ * Implemented by the final failures ConflictingResourceException
+ * (HA_4443), InvalidMemberNameException (HA_4442),
+ * MissingIdentityException (HA_4441), UnrenderableLinkException (HA_4440),
+ * UnrenderableResourceException (HA_4444). Since 3.0.0 it is an interface:
+ * each failure is its own final class (ADR-006), and a catch of this name
+ * keeps working.
  *
- * Thread-safety: an exception, created per failure.
+ * Preconditions: implemented only by the final exceptions of this
+ * namespace.
+ *
+ * Thread-safety: an interface.
  *
  * Side effects: none.
  *
  * Example:
  *
- *     (new LinkHeader())->render([new Link('search', '/orders{?q}', templated: true)]); // RepresentationException 4440
+ *     try { $body = $renderer->render($resource); } catch (RepresentationException $e) { $log->error($e->getMessage()); }
  *
- * References: ADR-003; ADR-005; JSON:API 1.1; draft-kelly-json-hal; RFC 8288.
+ * References: KaririCode Specification 4.8.1 §8.4; ADR-005, ADR-006.
  *
  * @api
  */
-final class RepresentationException extends ValidationException implements HateoasException
-{
-    private function __construct(HateoasCode $code, string $message)
-    {
-        parent::__construct(errorCode: $code, message: $message);
-    }
-
-    public static function unrenderableLink(string $format, string $rule): self
-    {
-        return new self(HateoasCode::UnrenderableLink, "{$format} {$rule}.");
-    }
-
-    public static function missingIdentity(string $format): self
-    {
-        return new self(HateoasCode::MissingIdentity, "{$format} needs a type and an id on every resource.");
-    }
-
-    public static function invalidMemberName(string $where, string $rule): self
-    {
-        return new self(HateoasCode::InvalidMemberName, "A member name of the {$where} {$rule}.");
-    }
-
-    public static function unrenderableResource(string $format, string $rule): self
-    {
-        return new self(HateoasCode::UnrenderableResource, "{$format} {$rule}.");
-    }
-
-    public static function conflictingResource(): self
-    {
-        return new self(HateoasCode::ConflictingResource, 'The JSON:API document holds two different resources with one type and id.');
-    }
-}
+interface RepresentationException extends HateoasException {}

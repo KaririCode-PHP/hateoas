@@ -9,7 +9,7 @@ use KaririCode\Hateoas\Exception\InvalidLinkException;
 use KaririCode\Hateoas\Integration\RouteLinks;
 use KaririCode\Router\Core\Generator\RouteUrlGenerator;
 use KaririCode\Router\Core\RouteRegistry;
-use KaririCode\Router\Exception\RouteNotFoundException;
+use KaririCode\Router\Exception\UnknownRouteNameException;
 use KaririCode\Router\Exception\UrlGenerationException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -19,7 +19,6 @@ use PHPUnit\Framework\TestCase;
 /** Against the URL generator of kariricode/router itself, not a double. */
 #[CoversClass(RouteLinks::class)]
 #[UsesClass(Link::class)]
-#[UsesClass(InvalidLinkException::class)]
 final class RouteLinksTest extends TestCase
 {
     private RouteLinks $links;
@@ -52,8 +51,8 @@ final class RouteLinksTest extends TestCase
     {
         try {
             $this->links->link('self', 'orders.missing');
-            self::fail('a RouteNotFoundException was expected');
-        } catch (RouteNotFoundException) {
+            self::fail('an UnknownRouteNameException was expected');
+        } catch (UnknownRouteNameException) {
             $this->addToAssertionCount(1);
         }
 

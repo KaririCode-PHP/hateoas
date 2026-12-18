@@ -14,8 +14,12 @@ use KaririCode\Hateoas\Core\Render\JsonApiRenderer;
 use KaririCode\Hateoas\Core\Resource\Resource;
 use KaririCode\Hateoas\Core\Resource\ResourceCollection;
 use KaririCode\Hateoas\Core\Resource\Rules;
-use KaririCode\Hateoas\Exception\InvalidLinkException;
+use KaririCode\Hateoas\Enum\JsonApiObject;
+use KaririCode\Hateoas\Exception\ConflictingResourceException;
+use KaririCode\Hateoas\Exception\InvalidMemberNameException;
+use KaririCode\Hateoas\Exception\MissingIdentityException;
 use KaririCode\Hateoas\Exception\RepresentationException;
+use KaririCode\Hateoas\Exception\UnrenderableLinkException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -24,7 +28,10 @@ use PHPUnit\Framework\TestCase;
 
 /** The document structure of JSON:API 1.1: resource objects, relationships, compound documents, links and meta. */
 #[CoversClass(JsonApiRenderer::class)]
-#[CoversClass(RepresentationException::class)]
+#[CoversClass(ConflictingResourceException::class)]
+#[CoversClass(InvalidMemberNameException::class)]
+#[CoversClass(MissingIdentityException::class)]
+#[CoversClass(UnrenderableLinkException::class)]
 #[UsesClass(Link::class)]
 #[UsesClass(Resource::class)]
 #[UsesClass(ResourceCollection::class)]
@@ -34,7 +41,6 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(VarSpec::class)]
 #[UsesClass(Operator::class)]
 #[UsesClass(Encoder::class)]
-#[UsesClass(InvalidLinkException::class)]
 final class JsonApiRendererTest extends TestCase
 {
     #[Test]
@@ -146,7 +152,7 @@ final class JsonApiRendererTest extends TestCase
     #[Test]
     public function twoDifferentResourcesWithOneIdentityAreRefused(): void
     {
-        $this->expectExceptionObject(RepresentationException::conflictingResource());
+        $this->expectExceptionObject(ConflictingResourceException::sameTypeAndId());
 
         (new JsonApiRenderer())->render(new Resource(
             embedded: ['customer' => new Resource(['name' => 'Ana'], type: 'customers', id: '3'), 'seller' => new Resource(['name' => 'Bia'], type: 'customers', id: '3')],
@@ -158,7 +164,7 @@ final class JsonApiRendererTest extends TestCase
     #[Test]
     public function anEmbeddedResourceThatIsAlsoPrimaryDataMustMatchIt(): void
     {
-        $this->expectExceptionObject(RepresentationException::conflictingResource());
+        $this->expectExceptionObject(ConflictingResourceException::sameTypeAndId());
 
         (new JsonApiRenderer())->render(new ResourceCollection('orders', [
             new Resource(['total' => 1], type: 'orders', id: '7'),
@@ -180,24 +186,24 @@ final class JsonApiRendererTest extends TestCase
     #[DataProvider('withoutIdentity')]
     public function everyResourceNeedsATypeAndAnId(Resource|ResourceCollection $resource): void
     {
-        $this->expectExceptionObject(RepresentationException::missingIdentity('A JSON:API document'));
+        $this->expectExceptionObject(MissingIdentityException::inJsonApi());
 
         (new JsonApiRenderer())->render($resource);
     }
 
-    /** @return iterable<string, array{list<Link>}> */
+    /** @return iterable<string, array{list<Link>, UnrenderableLinkException}> */
     public static function linksALinksObjectCannotHold(): iterable
     {
-        yield 'a URI template' => [[new Link('find', '/orders{?q}', templated: true)]];
-        yield 'two links of one relation' => [[new Link('item', '/a'), new Link('item', '/b')]];
+        yield 'a URI template' => [[new Link('find', '/orders{?q}', templated: true)], UnrenderableLinkException::templateInJsonApi()];
+        yield 'two links of one relation' => [[new Link('item', '/a'), new Link('item', '/b')], UnrenderableLinkException::relationRepeatedInJsonApi('item')];
     }
 
     /** @param list<Link> $links */
     #[Test]
     #[DataProvider('linksALinksObjectCannotHold')]
-    public function aLinksObjectHoldsOneLinkPerRelationAndNoTemplate(array $links): void
+    public function aLinksObjectHoldsOneLinkPerRelationAndNoTemplate(array $links, UnrenderableLinkException $expected): void
     {
-        $this->expectExceptionObject(RepresentationException::unrenderableLink('JSON:API', 'takes one link per relation in a links object, and no URI template'));
+        $this->expectExceptionObject($expected);
 
         (new JsonApiRenderer())->render(new Resource(links: $links, type: 'orders', id: '7'));
     }
@@ -205,46 +211,48 @@ final class JsonApiRendererTest extends TestCase
     #[Test]
     public function aRelationThatIsNoMemberNameIsRefused(): void
     {
-        $rule = 'is a relation JSON:API can name a member with, such as "self" or "next": letters, digits and characters beyond ASCII, with "-", "_" or spaces inside';
-
         try {
             (new JsonApiRenderer())->render(new Resource(links: [new Link('acme:invoice', '/i')], type: 'orders', id: '7'));
             self::fail('a RepresentationException was expected');
         } catch (RepresentationException $error) {
-            self::assertSame(RepresentationException::invalidMemberName('resource links', $rule)->getMessage(), $error->getMessage());
+            self::assertSame(InvalidMemberNameException::relationNotAMemberName(object: JsonApiObject::ResourceLinks, member: 'acme:invoice')->getMessage(), $error->getMessage());
+            self::assertInstanceOf(InvalidMemberNameException::class, $error);
+            self::assertSame([JsonApiObject::ResourceLinks, 'acme:invoice'], [$error->object, $error->member]);
         }
 
-        $this->expectExceptionObject(RepresentationException::invalidMemberName('document links', $rule));
+        $this->expectExceptionObject(InvalidMemberNameException::relationNotAMemberName(object: JsonApiObject::DocumentLinks, member: 'https://rels.acme.example/x'));
 
         (new JsonApiRenderer())->render(new ResourceCollection('orders', links: [new Link('https://rels.acme.example/x', '/x')]));
     }
 
-    /** @return iterable<string, array{Resource|ResourceCollection, string, string}> */
+    /** @return iterable<string, array{Resource|ResourceCollection, InvalidMemberNameException}> */
     public static function badMemberNames(): iterable
     {
-        $rule = 'is letters, digits and characters beyond ASCII, with "-", "_" or spaces inside';
-
-        yield 'an attribute that starts with "_"' => [new Resource(['_secret' => 1], type: 'orders', id: '7'), 'attributes', $rule];
-        yield 'an attribute that ends with a space' => [new Resource(['total ' => 1], type: 'orders', id: '7'), 'attributes', $rule];
-        yield 'an attribute with a dot' => [new Resource(['a.b' => 1], type: 'orders', id: '7'), 'attributes', $rule];
-        yield 'a member inside a later attribute' => [new Resource(['total' => 1, 'address' => ['_street' => 'x']], type: 'orders', id: '7'), 'attributes', $rule];
-        yield 'a member deep inside an attribute' => [new Resource(['address' => ['lines' => [['@street' => 'x']]]], type: 'orders', id: '7'), 'attributes', $rule];
-        yield 'a relationship with a colon' => [new Resource(embedded: ['acme:customer' => new Resource(type: 'customers', id: '3')], type: 'orders', id: '7'), 'relationships', $rule];
-        yield 'a meta member with a slash' => [new ResourceCollection('orders', state: ['a/b' => 1]), 'meta', $rule];
-        yield 'a type that is not the identity' => [new Resource(['type' => 'premium'], type: 'orders', id: '7'), 'attributes', 'is not "type" or "id", unless it holds the identity of the resource'];
-        yield 'an id that is not the identity' => [new Resource(['id' => 8], type: 'orders', id: '7'), 'attributes', 'is not "type" or "id", unless it holds the identity of the resource'];
-        yield 'an id that is a number' => [new Resource(['id' => 7.0], type: 'orders', id: '7'), 'attributes', 'is not "type" or "id", unless it holds the identity of the resource'];
-        yield 'an attribute and a relationship of one name' => [new Resource(['customer' => 'Ana'], embedded: ['customer' => new Resource(type: 'customers', id: '3')], type: 'orders', id: '7'), 'resource', 'is used once among the attributes, the relationships, "type" and "id", which share one namespace'];
-        yield 'a relationship named type' => [new Resource(embedded: ['type' => new Resource(type: 'kinds', id: '1')], type: 'orders', id: '7'), 'resource', 'is used once among the attributes, the relationships, "type" and "id", which share one namespace'];
+        yield 'an attribute that starts with "_"' => [new Resource(['_secret' => 1], type: 'orders', id: '7'), InvalidMemberNameException::notAMemberName(object: JsonApiObject::Attributes, member: '_secret')];
+        yield 'an attribute that ends with a space' => [new Resource(['total ' => 1], type: 'orders', id: '7'), InvalidMemberNameException::notAMemberName(object: JsonApiObject::Attributes, member: 'total ')];
+        yield 'an attribute with a dot' => [new Resource(['a.b' => 1], type: 'orders', id: '7'), InvalidMemberNameException::notAMemberName(object: JsonApiObject::Attributes, member: 'a.b')];
+        yield 'a member inside a later attribute' => [new Resource(['total' => 1, 'address' => ['_street' => 'x']], type: 'orders', id: '7'), InvalidMemberNameException::notAMemberName(object: JsonApiObject::Attributes, member: '_street')];
+        yield 'a member deep inside an attribute' => [new Resource(['address' => ['lines' => [['@street' => 'x']]]], type: 'orders', id: '7'), InvalidMemberNameException::notAMemberName(object: JsonApiObject::Attributes, member: '@street')];
+        yield 'a relationship with a colon' => [new Resource(embedded: ['acme:customer' => new Resource(type: 'customers', id: '3')], type: 'orders', id: '7'), InvalidMemberNameException::notAMemberName(object: JsonApiObject::Relationships, member: 'acme:customer')];
+        yield 'a meta member with a slash' => [new ResourceCollection('orders', state: ['a/b' => 1]), InvalidMemberNameException::notAMemberName(object: JsonApiObject::Meta, member: 'a/b')];
+        yield 'a type that is not the identity' => [new Resource(['type' => 'premium'], type: 'orders', id: '7'), InvalidMemberNameException::identityAttribute('type')];
+        yield 'an id that is not the identity' => [new Resource(['id' => 8], type: 'orders', id: '7'), InvalidMemberNameException::identityAttribute('id')];
+        yield 'an id that is a number' => [new Resource(['id' => 7.0], type: 'orders', id: '7'), InvalidMemberNameException::identityAttribute('id')];
+        yield 'an attribute and a relationship of one name' => [new Resource(['customer' => 'Ana'], embedded: ['customer' => new Resource(type: 'customers', id: '3')], type: 'orders', id: '7'), InvalidMemberNameException::sharedNamespace('customer')];
+        yield 'a relationship named type' => [new Resource(embedded: ['type' => new Resource(type: 'kinds', id: '1')], type: 'orders', id: '7'), InvalidMemberNameException::sharedNamespace('type')];
     }
 
     #[Test]
     #[DataProvider('badMemberNames')]
-    public function aMemberNameOutOfTheRulesIsRefused(Resource|ResourceCollection $resource, string $where, string $rule): void
+    public function aMemberNameOutOfTheRulesIsRefused(Resource|ResourceCollection $resource, InvalidMemberNameException $expected): void
     {
-        $this->expectExceptionObject(RepresentationException::invalidMemberName($where, $rule));
-
-        (new JsonApiRenderer())->render($resource);
+        try {
+            (new JsonApiRenderer())->render($resource);
+            self::fail('an InvalidMemberNameException was expected');
+        } catch (InvalidMemberNameException $error) {
+            self::assertSame($expected->getMessage(), $error->getMessage());
+            self::assertSame([$expected->object, $expected->member], [$error->object, $error->member]);
+        }
     }
 
     /** JSON:API 1.0 reserved "links" and "relationships" inside attribute values; 1.1, the version written, lifts it. */

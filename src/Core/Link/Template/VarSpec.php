@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Hateoas\Core\Link\Template;
 
 use KaririCode\Hateoas\Exception\InvalidLinkException;
+use KaririCode\Hateoas\Exception\InvalidTemplateException;
 
 // ── Value: VarSpec ───────────────────────────────────────────────────
 // A variable of an expression, with its modifier (RFC 6570 §2.3, §2.4).
@@ -45,7 +46,7 @@ final readonly class VarSpec
     public static function parse(string $text, int $offset): self
     {
         if (preg_match(pattern: self::GRAMMAR, subject: $text, matches: $parts, flags: PREG_UNMATCHED_AS_NULL) !== 1) {
-            throw InvalidLinkException::invalidTemplate($offset, 'a variable is a name of letters, digits, "_" and dots, with ":1" to ":9999" or "*" after it');
+            throw InvalidTemplateException::invalidVariable($offset);
         }
 
         return new self(

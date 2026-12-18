@@ -11,7 +11,9 @@ use KaririCode\Hateoas\Core\Link\Template\Operator;
 use KaririCode\Hateoas\Core\Link\Template\VarSpec;
 use KaririCode\Hateoas\Core\Link\UriTemplate;
 use KaririCode\Hateoas\Exception\HateoasCode;
+use KaririCode\Hateoas\Exception\InvalidHrefException;
 use KaririCode\Hateoas\Exception\InvalidLinkException;
+use KaririCode\Hateoas\Exception\InvalidRelationException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -19,7 +21,8 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Link::class)]
-#[CoversClass(InvalidLinkException::class)]
+#[CoversClass(InvalidHrefException::class)]
+#[CoversClass(InvalidRelationException::class)]
 #[UsesClass(UriTemplate::class)]
 #[UsesClass(Expression::class)]
 #[UsesClass(VarSpec::class)]
@@ -83,7 +86,7 @@ final class LinkTest extends TestCase
     #[DataProvider('badRelations')]
     public function aRelationOutOfTheRulesIsRefused(string $rel): void
     {
-        $this->expectExceptionObject(InvalidLinkException::invalidRelation('is a lowercase registered name, such as "self" or "next", or a URI or CURIE for an extension'));
+        $this->expectExceptionObject(InvalidRelationException::notARelation());
 
         new Link($rel, '/orders');
     }
@@ -123,7 +126,7 @@ final class LinkTest extends TestCase
     #[DataProvider('badTargets')]
     public function aTargetOutOfTheRulesIsRefused(string $href): void
     {
-        $this->expectExceptionObject(InvalidLinkException::invalidHref('is a URI reference: not empty, without whitespace, control characters, quotes, braces or "<>\^`|"'));
+        $this->expectExceptionObject(InvalidHrefException::notAUriReference());
 
         new Link('self', $href);
     }
@@ -142,7 +145,7 @@ final class LinkTest extends TestCase
     #[DataProvider('activeTargets')]
     public function aTargetOfASchemeAClientWouldRunIsRefused(string $href, bool $templated): void
     {
-        $this->expectExceptionObject(InvalidLinkException::invalidHref('names no "javascript", "vbscript" or "data" scheme, which a client would run'));
+        $this->expectExceptionObject(InvalidHrefException::activeScheme());
 
         new Link('self', $href, templated: $templated);
     }
@@ -150,7 +153,7 @@ final class LinkTest extends TestCase
     #[Test]
     public function anExpansionIntoASchemeAClientWouldRunIsRefused(): void
     {
-        $this->expectExceptionObject(InvalidLinkException::invalidHref('names no "javascript", "vbscript" or "data" scheme, which a client would run'));
+        $this->expectExceptionObject(InvalidHrefException::activeScheme());
 
         (new Link('item', '{+target}', templated: true))->expand(['target' => 'javascript:alert(1)']);
     }
@@ -183,7 +186,7 @@ final class LinkTest extends TestCase
             self::assertSame(HateoasCode::InvalidTemplate, $error->errorCode);
         }
 
-        $this->expectExceptionObject(InvalidLinkException::invalidHref('is a URI template that is not empty'));
+        $this->expectExceptionObject(InvalidHrefException::emptyTemplate());
 
         new Link('find', '', templated: true);
     }
@@ -262,7 +265,7 @@ final class LinkTest extends TestCase
     #[Test]
     public function anExpansionThatIsNoTargetIsRefused(): void
     {
-        $this->expectExceptionObject(InvalidLinkException::invalidHref('is a URI reference: not empty, without whitespace, control characters, quotes, braces or "<>\^`|"'));
+        $this->expectExceptionObject(InvalidHrefException::notAUriReference());
 
         (new Link('item', '{id}', templated: true))->expand([]);
     }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Hateoas\Core\Resource;
 
 use KaririCode\Hateoas\Core\Link\Link;
+use KaririCode\Hateoas\Exception\InvalidEmbeddedException;
+use KaririCode\Hateoas\Exception\InvalidIdentityException;
 use KaririCode\Hateoas\Exception\InvalidResourceException;
 
 // ── Value: Resource ──────────────────────────────────────────────────
@@ -60,12 +62,16 @@ final readonly class Resource
         Rules::links($links);
         self::checkEmbedded($embedded);
 
-        if (($type !== null && preg_match(self::TYPE, $type) !== 1) || ($id !== null && preg_match(self::ID, $id) !== 1)) {
-            throw InvalidResourceException::invalidIdentity('has a type of letters, digits, "-" and "_", and an id of 1 to 1024 characters');
+        if ($type !== null && preg_match(self::TYPE, $type) !== 1) {
+            throw InvalidIdentityException::invalidType();
+        }
+
+        if ($id !== null && preg_match(self::ID, $id) !== 1) {
+            throw InvalidIdentityException::invalidId();
         }
 
         if ($id !== null && $type === null) {
-            throw InvalidResourceException::invalidIdentity('gives its id a type');
+            throw InvalidIdentityException::idWithoutType();
         }
     }
 
@@ -102,7 +108,7 @@ final readonly class Resource
     {
         foreach (array_keys($embedded) as $rel) {
             if (!is_string($rel) || preg_match(Link::RELATION, $rel) !== 1 || !self::resources($embedded[$rel])) {
-                throw InvalidResourceException::invalidEmbedded('map link relations to a Resource or a list of Resource');
+                throw InvalidEmbeddedException::notRelationsToResources();
             }
         }
     }

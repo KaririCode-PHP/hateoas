@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Hateoas\Core\Link\Template;
 
 use KaririCode\Hateoas\Exception\InvalidLinkException;
+use KaririCode\Hateoas\Exception\InvalidTemplateException;
+use KaririCode\Hateoas\Exception\InvalidTemplateValueException;
 
 // ── Value: Expression ────────────────────────────────────────────────
 // One `{…}` of a URI template and its expansion (RFC 6570 §3.2).
@@ -49,14 +51,14 @@ final readonly class Expression
         $first = substr($body, 0, 1);
 
         if (in_array(needle: $first, haystack: ['=', ',', '!', '@', '|'], strict: true)) {
-            throw InvalidLinkException::invalidTemplate($offset, 'the operators "=", ",", "!", "@" and "|" are reserved for future extensions');
+            throw InvalidTemplateException::reservedOperator($offset);
         }
 
         $operator = $first === '' ? null : Operator::tryFrom($first);
         $list = $operator === null ? $body : substr($body, 1);
 
         if ($list === '') {
-            throw InvalidLinkException::invalidTemplate($offset, 'an expression names at least one variable');
+            throw InvalidTemplateException::emptyExpression($offset);
         }
 
         return new self(
@@ -115,7 +117,7 @@ final readonly class Expression
     private function composite(VarSpec $variable, array $value): ?string
     {
         if ($variable->prefix !== null) {
-            throw InvalidLinkException::invalidTemplateValue($variable->name, 'takes no prefix: it is a list or a map');
+            throw InvalidTemplateValueException::prefixOnComposite($variable->name);
         }
 
         $members = array_filter($value, static fn(mixed $member): bool => $member !== null);
@@ -177,7 +179,7 @@ final readonly class Expression
             is_string($value) && preg_match('//u', $value) === 1 => $value,
             is_int($value) => (string) $value,
             is_float($value) && is_finite($value) => (string) $value,
-            default => throw InvalidLinkException::invalidTemplateValue($variable->name, 'is a UTF-8 text, an integer or a finite number, or a list or a map of them'),
+            default => throw InvalidTemplateValueException::notExpandable($variable->name),
         };
     }
 }

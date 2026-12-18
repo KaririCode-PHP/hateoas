@@ -11,8 +11,8 @@ use KaririCode\Hateoas\Core\Link\Template\Operator;
 use KaririCode\Hateoas\Core\Link\Template\VarSpec;
 use KaririCode\Hateoas\Core\Link\UriTemplate;
 use KaririCode\Hateoas\Core\Render\LinkHeader;
-use KaririCode\Hateoas\Exception\InvalidResourceException;
-use KaririCode\Hateoas\Exception\RepresentationException;
+use KaririCode\Hateoas\Exception\InvalidLinksException;
+use KaririCode\Hateoas\Exception\UnrenderableLinkException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -20,14 +20,14 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(LinkHeader::class)]
-#[CoversClass(RepresentationException::class)]
+#[CoversClass(UnrenderableLinkException::class)]
 #[UsesClass(Link::class)]
 #[UsesClass(UriTemplate::class)]
 #[UsesClass(Expression::class)]
 #[UsesClass(VarSpec::class)]
 #[UsesClass(Operator::class)]
 #[UsesClass(Encoder::class)]
-#[UsesClass(InvalidResourceException::class)]
+#[UsesClass(InvalidLinksException::class)]
 final class LinkHeaderTest extends TestCase
 {
     #[Test]
@@ -67,7 +67,7 @@ final class LinkHeaderTest extends TestCase
     #[Test]
     public function aTemplatedLinkIsRefused(): void
     {
-        $this->expectExceptionObject(RepresentationException::unrenderableLink('A Link header', 'takes no URI template'));
+        $this->expectExceptionObject(UnrenderableLinkException::templateInLinkHeader());
 
         (new LinkHeader())->render([new Link('self', '/a'), new Link('find', '/orders{?q}', templated: true)]);
     }
@@ -84,7 +84,7 @@ final class LinkHeaderTest extends TestCase
     #[DataProvider('notLinks')]
     public function somethingElseThanAListOfLinkIsRefused(array $links): void
     {
-        $this->expectExceptionObject(InvalidResourceException::invalidLinks('of a Link header are a list of Link'));
+        $this->expectExceptionObject(InvalidLinksException::notALinkList());
 
         // @phpstan-ignore argument.type (the run-time check is the point)
         (new LinkHeader())->render($links);
