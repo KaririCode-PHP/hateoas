@@ -94,4 +94,12 @@ final class InvalidMemberNameException extends ConfigurationBase implements Repr
 
         return $failure;
     }
+
+    public static function reservedByHalForms(string $member): self
+    {
+        $failure = new self('A property of a HAL-FORMS document is not "_templates", which HAL-FORMS reserves.');
+        $failure->member = $member;
+
+        return $failure;
+    }
 }
