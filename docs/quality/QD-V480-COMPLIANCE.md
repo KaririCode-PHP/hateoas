@@ -1,11 +1,11 @@
 # QD-V480-COMPLIANCE: kariricode/hateoas
 
 Quality record against KaririCode Specification 4.8.1 (§29.4), written from
-measured runs: a local run of the pull request at `cb1559b7a9897367ef65bf868ad49c63a4acb0ea`
-(2026-12-18), on PHP 8.4.28 with KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
+measured runs: the CI run of `main` at `174c8d9870bc87e4809d9427d834db5d912abdb2`
+(2026-12-18), [run 50246878227](https://github.com/KaririCode-PHP/hateoas/actions/runs/50246878227), on PHP 8.4.29 with
+KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
 `a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b`) and the
-tools locked in `devkit.lock`; the CI run of `main` replaces it before
-the release.
+tools locked in `devkit.lock`. The component version is 3.0.0, released from this revision.
 
 **Status: PASS** — every §29.1 check that applies ran and passed.
 
@@ -19,9 +19,9 @@ the release.
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
 | Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
 | Complexity | `composer complexity` | §13 budgets | 155 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 39 file(s) in 54 ms, 0 finding(s), 0 accepted by the baseline | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 39 file(s) in 45 ms, 0 finding(s), 0 accepted by the baseline | pass |
 | Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | hateoas-hal 498,129,432 (opcache) and 413,453,825 (jit), hateoas-jsonapi 349,319,472 (opcache) and 291,950,167 (jit) instructions per steady pass, PHP 8.4.28, with `opcache.file_update_protection=0`; a pass serves 100 requests for a page of 20 orders (local run; ADR-007) | pass |
-| Tests | `composer test` | every suite passes, none skipped; failOn* set | 588 tests, 1435 assertions (unit, with the 270 cases of uritemplate-test, and conformance) | pass |
+| Tests | `composer test` | every suite passes, none skipped; failOn* set | 588 tests, 1434 assertions (unit, with the 270 cases of uritemplate-test, and conformance) | pass |
 | Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 100%, mutation code coverage 100%, 0 escaped | pass |
 | Security | `composer security` | no advisory; secret scan clean | no advisory, secret-scan: 0 finding(s) | pass |
 | Specification | `kcode spec:check` | 0 failed | passed (7 passed, 1 warning(s), 0 failed, 0 incomplete) | pass |
