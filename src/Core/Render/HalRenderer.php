@@ -8,7 +8,10 @@ use KaririCode\Hateoas\Core\Link\Link;
 use KaririCode\Hateoas\Core\Resource\Resource;
 use KaririCode\Hateoas\Core\Resource\ResourceCollection;
 use KaririCode\Hateoas\Exception\HypermediaConfigurationException;
+use KaririCode\Hateoas\Exception\InvalidMemberNameException;
 use KaririCode\Hateoas\Exception\RepresentationException;
+use KaririCode\Hateoas\Exception\UnrenderableLinkException;
+use KaririCode\Hateoas\Exception\UnrenderableResourceException;
 
 // ── Service: HalRenderer ─────────────────────────────────────────────
 // A resource or a collection as HAL (application/hal+json).
@@ -59,8 +62,14 @@ final readonly class HalRenderer
             $names[] = self::name($curies[$key]);
         }
 
-        if (!array_is_list($curies) || count(array_unique($names)) !== count($names)) {
-            throw HypermediaConfigurationException::invalidSetting('curies', 'is a list of Curie, each name once');
+        if (!array_is_list($curies)) {
+            throw HypermediaConfigurationException::curiesNotAList();
+        }
+
+        $twice = array_keys(array_filter(array_count_values($names), static fn(int $count): bool => $count > 1));
+
+        if ($twice !== []) {
+            throw HypermediaConfigurationException::curieNamedTwice($twice[0]);
         }
 
         $this->curies = $curies;
@@ -68,7 +77,7 @@ final readonly class HalRenderer
 
     private static function name(mixed $curie): string
     {
-        return $curie instanceof Curie ? $curie->name : throw HypermediaConfigurationException::invalidSetting('curies', 'is a list of Curie, each name once');
+        return $curie instanceof Curie ? $curie->name : throw HypermediaConfigurationException::notACurie();
     }
 
     /**
@@ -96,7 +105,7 @@ final readonly class HalRenderer
             $body['_embedded'] = $embedded;
         }
 
-        return $body === [] ? throw RepresentationException::unrenderableResource('HAL', 'writes each resource as an object: give it a property, a link or an embedded resource') : $body;
+        return $body === [] ? throw UnrenderableResourceException::emptyInHal() : $body;
     }
 
     /** @return array<string, mixed> */
@@ -125,7 +134,7 @@ final readonly class HalRenderer
 
         foreach ($links as $link) {
             if ($link->rel === 'curies') {
-                throw RepresentationException::unrenderableLink('HAL', 'reserves the relation "curies" for the CURIEs of the renderer');
+                throw UnrenderableLinkException::curiesRelationInHal();
             }
 
             $grouped[$link->rel][] = self::link($link);
@@ -162,8 +171,10 @@ final readonly class HalRenderer
      */
     private static function state(array $state): array
     {
-        if (array_key_exists('_links', $state) || array_key_exists('_embedded', $state)) {
-            throw RepresentationException::invalidMemberName('HAL resource', 'is not "_links" or "_embedded", which HAL reserves');
+        foreach (['_links', '_embedded'] as $reserved) {
+            if (array_key_exists($reserved, $state)) {
+                throw InvalidMemberNameException::reservedByHal($reserved);
+            }
         }
 
         return $state;

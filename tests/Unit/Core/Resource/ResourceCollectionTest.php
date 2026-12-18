@@ -8,7 +8,10 @@ use KaririCode\Hateoas\Core\Link\Link;
 use KaririCode\Hateoas\Core\Resource\Resource;
 use KaririCode\Hateoas\Core\Resource\ResourceCollection;
 use KaririCode\Hateoas\Core\Resource\Rules;
+use KaririCode\Hateoas\Exception\InvalidEmbeddedException;
+use KaririCode\Hateoas\Exception\InvalidLinksException;
 use KaririCode\Hateoas\Exception\InvalidResourceException;
+use KaririCode\Hateoas\Exception\InvalidStateException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -17,7 +20,9 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ResourceCollection::class)]
 #[CoversClass(Rules::class)]
-#[CoversClass(InvalidResourceException::class)]
+#[CoversClass(InvalidEmbeddedException::class)]
+#[CoversClass(InvalidLinksException::class)]
+#[CoversClass(InvalidStateException::class)]
 #[UsesClass(Resource::class)]
 #[UsesClass(Link::class)]
 final class ResourceCollectionTest extends TestCase
@@ -48,7 +53,7 @@ final class ResourceCollectionTest extends TestCase
     #[DataProvider('badItems')]
     public function itemsAreAListOfResourceNamedByARelation(string $rel, array $items): void
     {
-        $this->expectExceptionObject(InvalidResourceException::invalidEmbedded('of a collection are a list of Resource, named by a link relation'));
+        $this->expectExceptionObject(InvalidEmbeddedException::itemsNotResources());
 
         // @phpstan-ignore argument.type (the run-time check is the point)
         new ResourceCollection($rel, $items);
@@ -62,10 +67,10 @@ final class ResourceCollectionTest extends TestCase
             new ResourceCollection('orders', links: ['/orders']);
             self::fail('an InvalidResourceException was expected');
         } catch (InvalidResourceException $error) {
-            self::assertSame(InvalidResourceException::invalidLinks('of a resource or a collection are a list of Link')->getMessage(), $error->getMessage());
+            self::assertSame(InvalidLinksException::notALinkList()->getMessage(), $error->getMessage());
         }
 
-        $this->expectExceptionObject(InvalidResourceException::invalidState('names each property with a non-empty UTF-8 text that is not an integer'));
+        $this->expectExceptionObject(InvalidStateException::invalidPropertyName());
 
         // @phpstan-ignore argument.type (the run-time check is the point)
         new ResourceCollection('orders', state: [5]);

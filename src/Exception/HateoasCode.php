@@ -14,10 +14,12 @@ use Override;
 
 /**
  * Every code the package throws. 4400–4419 are a link or a URI template
- * built wrong, 4420–4439 a resource, a collection or a page built wrong,
- * 4440–4469 what a representation cannot carry, 4470–4499 a setting of a
- * renderer or of page links. A code is stable: a case is never renumbered
- * or reused (registry rule 4).
+ * built wrong, 4420–4439 a resource, a collection or a page built wrong
+ * and, since 3.0.0, a query of the request that page links cannot carry
+ * (4425), 4440–4469 what a representation cannot carry, 4470–4499 a
+ * setting of a renderer or of page links. A code is stable: a case is
+ * never renumbered or reused (registry rule 4). Each code has its own final
+ * class (ADR-006).
  *
  * Preconditions: none.
  *
@@ -29,7 +31,7 @@ use Override;
  *
  *     $error->errorCode === HateoasCode::InvalidTemplate; // HA_4403
  *
- * References: ADR-005; kariricode/exception, CODE-BLOCKS.md.
+ * References: ADR-005, ADR-006; kariricode/exception, CODE-BLOCKS.md.
  *
  * @api
  */
@@ -45,6 +47,7 @@ enum HateoasCode: int implements ErrorCode
     case InvalidIdentity = 4422;
     case InvalidPage = 4423;
     case InvalidLinks = 4424;
+    case InvalidPageQuery = 4425;
     case UnrenderableLink = 4440;
     case MissingIdentity = 4441;
     case InvalidMemberName = 4442;

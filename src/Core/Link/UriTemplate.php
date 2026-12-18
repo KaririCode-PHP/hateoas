@@ -7,6 +7,7 @@ namespace KaririCode\Hateoas\Core\Link;
 use KaririCode\Hateoas\Core\Link\Template\Encoder;
 use KaririCode\Hateoas\Core\Link\Template\Expression;
 use KaririCode\Hateoas\Exception\InvalidLinkException;
+use KaririCode\Hateoas\Exception\InvalidTemplateException;
 
 // ── Value: UriTemplate ───────────────────────────────────────────────
 // An RFC 6570 URI template, levels 1 to 4.
@@ -97,24 +98,24 @@ final readonly class UriTemplate
     private static function parse(string $template): array
     {
         if (preg_match('//u', $template) !== 1) {
-            throw InvalidLinkException::invalidTemplate(0, 'a template is UTF-8');
+            throw InvalidTemplateException::notUtf8();
         }
 
         $parts = [];
         $offset = 0;
 
         while (($open = strpos($template, '{', $offset)) !== false) {
-            $parts = [...$parts, ...self::literal(substr($template, $offset, $open - $offset), $offset)];
+            array_push($parts, ...self::literal(substr($template, $offset, $open - $offset), $offset));
             $close = strpos($template, '}', $open);
 
             if ($close === false) {
-                throw InvalidLinkException::invalidTemplate($open, 'an expression ends with "}"');
+                throw InvalidTemplateException::unclosedExpression($open);
             }
 
             $body = substr($template, $open + 1, $close - $open - 1);
 
             if (str_contains($body, '{')) {
-                throw InvalidLinkException::invalidTemplate($open, 'an expression holds no "{"');
+                throw InvalidTemplateException::braceInExpression($open);
             }
 
             $parts[] = Expression::parse($body, $open);
@@ -132,7 +133,7 @@ final readonly class UriTemplate
     private static function literal(string $text, int $offset): array
     {
         if (preg_match(self::LITERAL, $text) !== 1) {
-            throw InvalidLinkException::invalidTemplate($offset, 'a literal holds no space, control character, double quote, "%" outside a triplet, "<", ">", "\\", "^", "`", "|" or "}"');
+            throw InvalidTemplateException::invalidLiteral($offset);
         }
 
         return $text === '' ? [] : [$text];

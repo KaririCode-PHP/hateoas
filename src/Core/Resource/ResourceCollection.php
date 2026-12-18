@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Hateoas\Core\Resource;
 
 use KaririCode\Hateoas\Core\Link\Link;
+use KaririCode\Hateoas\Exception\InvalidEmbeddedException;
 use KaririCode\Hateoas\Exception\InvalidResourceException;
 
 // ── Value: ResourceCollection ────────────────────────────────────────
@@ -47,7 +48,7 @@ final readonly class ResourceCollection
         public array $state = [],
     ) {
         if (preg_match(Link::RELATION, $rel) !== 1 || !array_is_list($items) || array_filter($items, static fn(mixed $item): bool => !$item instanceof Resource) !== []) {
-            throw InvalidResourceException::invalidEmbedded('of a collection are a list of Resource, named by a link relation');
+            throw InvalidEmbeddedException::itemsNotResources();
         }
 
         Rules::links($links);

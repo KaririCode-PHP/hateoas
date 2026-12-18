@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 Hypermedia for REST APIs on PHP 8.4: links, RFC 6570 URI templates, resources and collections, rendered as HAL, JSON:API or an RFC 8288 Link header.
 
@@ -33,6 +34,7 @@ page, and points links at the named routes of kariricode/router.
 - [Architecture](#architecture)
 - [Ecosystem](#ecosystem)
 - [Errors](#errors)
+- [Upgrading from 2.x](#upgrading-from-2x)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
 - [Development](#development)
@@ -77,7 +79,7 @@ page, and points links at the named routes of kariricode/router.
 
 PHP ^8.4 with ext-mbstring, and `kariricode/exception` ^2.1.8 (the family
 bases and the HA block of codes, which 2.1.8 registers). For `RouteLinks`:
-`kariricode/router` ^5.0.
+`kariricode/router` ^6.0.
 
 ## Installation
 
@@ -332,12 +334,13 @@ their reasons.
 | `src/Core/Resource` | 3 | `Resource`, `ResourceCollection`, and the `Rules` they share (`@internal`) |
 | `src/Core/Pagination` | 2 | `Page`, `PageLinks` |
 | `src/Core/Render` | 4 | `HalRenderer` with `Curie`, `JsonApiRenderer`, `LinkHeader` |
-| `src/Exception` | 6 | `HateoasCode`, `HateoasException` and four exceptions |
+| `src/Exception` | 22 | `HateoasCode`, `HateoasException`, three interfaces of blocks and 17 final exceptions, one per code |
+| `src/Enum` | 1 | `JsonApiObject`, the object of a JSON:API member name |
 | `src/Integration` | 1 | `RouteLinks`, the adapter to kariricode/router |
-| `tests` | 16 | Unit (the uritemplate-test suite among its fixtures), Conformance |
+| `tests` | 18 | Unit (the uritemplate-test suite among its fixtures), Conformance |
 
 Details: [docs/README.md](docs/README.md). Quality gates and measured
-results: [QD-V460](docs/quality/QD-V460-COMPLIANCE.md). Working on the
+results: [QD-V480](docs/quality/QD-V480-COMPLIANCE.md). Working on the
 package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy:
 [SECURITY.md](SECURITY.md).
 
@@ -365,30 +368,36 @@ Codes come from block 4400–4499, which CODE-BLOCKS.md of
 `kariricode/exception` registers for kariricode/hateoas under the prefix
 HA. `$e->errorCode` is the `HateoasCode` case and `getCode()` its integer;
 messages start with `[HA_44xx]`, name the rule, and never repeat a value
-they were given (Specification E-047). Every exception implements
-`HateoasException` and extends the kariricode/exception base of its family
-([ADR-005](docs/adr/ADR-005-exceptions-and-the-ha-code-block.md)). These
-are mistakes of the code that builds the response, so an API answers each
-of them with 500.
+they were given (Specification E-047): what varies is typed data on the
+failure, such as `$offset`, `$variable`, `$member` or `$setting`. Each code
+has its own final class, built only by its named constructors, one per rule;
+`InvalidLinkException`, `InvalidResourceException` and
+`RepresentationException` are the interfaces of their blocks, and every
+exception implements `HateoasException`
+([ADR-006](docs/adr/ADR-006-one-class-per-failure.md)). All but one are
+mistakes of the code that builds the response, `Configuration` failures an
+API answers with 500; a query of the request that page links cannot carry
+is the client's, a `Validation` failure answered with 422.
 
-| Code | `HateoasCode` case | Exception (family) | Meaning |
-|---|---|---|---|
-| HA-4400 | `InvalidHref` | `InvalidLinkException` (Validation) | a target that is no URI reference, or of a scheme a client would run |
-| HA-4401 | `InvalidRelation` | `InvalidLinkException` (Validation) | a relation out of the grammar |
-| HA-4402 | `InvalidAttribute` | `InvalidLinkException` (Validation) | a `type`, `title`, `hreflang`, `name`, `profile` or `deprecation` out of its rule |
-| HA-4403 | `InvalidTemplate` | `InvalidLinkException` (Validation) | a URI template out of RFC 6570, with the offset |
-| HA-4404 | `InvalidTemplateValue` | `InvalidLinkException` (Validation) | a value a template cannot expand |
-| HA-4420 | `InvalidState` | `InvalidResourceException` (Validation) | state JSON cannot encode as it is |
-| HA-4421 | `InvalidEmbedded` | `InvalidResourceException` (Validation) | embedded resources or items out of the rules |
-| HA-4422 | `InvalidIdentity` | `InvalidResourceException` (Validation) | a type or an id out of the rules, or an id without a type |
-| HA-4423 | `InvalidPage` | `InvalidResourceException` (Validation) | a page number, size or total out of range, or a query of something else |
-| HA-4424 | `InvalidLinks` | `InvalidResourceException` (Validation) | links that are not a list of `Link` |
-| HA-4440 | `UnrenderableLink` | `RepresentationException` (Validation) | a link the format cannot carry |
-| HA-4441 | `MissingIdentity` | `RepresentationException` (Validation) | a resource without type and id in a JSON:API document |
-| HA-4442 | `InvalidMemberName` | `RepresentationException` (Validation) | a member name the format forbids or reserves |
-| HA-4443 | `ConflictingResource` | `RepresentationException` (Validation) | two different resources with one type and id |
-| HA-4444 | `UnrenderableResource` | `RepresentationException` (Validation) | a HAL resource with nothing to write |
-| HA-4470 | `InvalidSetting` | `HypermediaConfigurationException` (Configuration) | a CURIE, the CURIEs of a renderer or the parameters of page links set up wrong |
+| Code | Class | Interface | Family | Named constructors |
+|---|---|---|---|---|
+| HA_4400 | `InvalidHrefException` | `InvalidLinkException` | Configuration | `activeScheme()`, `emptyTemplate()`, `notAUriReference()`, `notAPagePath()` |
+| HA_4401 | `InvalidRelationException` | `InvalidLinkException` | Configuration | `notARelation()` |
+| HA_4402 | `InvalidAttributeException` | `InvalidLinkException` | Configuration | `notAMediaType()`, `notATitle()`, `notALanguageTag()`, `notAName()`, `profileNotAbsolute()`, `deprecationNotAbsolute()` |
+| HA_4403 | `InvalidTemplateException` | `InvalidLinkException` | Configuration | `notUtf8()`, `unclosedExpression()`, `braceInExpression()`, `invalidLiteral()`, `invalidVariable()`, `reservedOperator()`, `emptyExpression()` |
+| HA_4404 | `InvalidTemplateValueException` | `InvalidLinkException` | Configuration | `prefixOnComposite()`, `notExpandable()` |
+| HA_4420 | `InvalidStateException` | `InvalidResourceException` | Configuration | `invalidPropertyName()`, `nestedTooDeep()`, `memberNameNotUtf8()`, `notAJsonValue()` |
+| HA_4421 | `InvalidEmbeddedException` | `InvalidResourceException` | Configuration | `notRelationsToResources()`, `itemsNotResources()` |
+| HA_4422 | `InvalidIdentityException` | `InvalidResourceException` | Configuration | `invalidType()`, `invalidId()`, `idWithoutType()` |
+| HA_4423 | `InvalidPageException` | `InvalidResourceException` | Configuration | `numberBelowOne()`, `sizeBelowOne()`, `totalBelowZero()`, `extentAmbiguous()` |
+| HA_4424 | `InvalidLinksException` | `InvalidResourceException` | Configuration | `notALinkList()` |
+| HA_4425 | `InvalidPageQueryException` | `InvalidResourceException` | Validation | `nestedTooDeep()`, `notAQueryValue()` |
+| HA_4440 | `UnrenderableLinkException` | `RepresentationException` | Configuration | `templateInLinkHeader()`, `templateInJsonApi()`, `relationRepeatedInJsonApi()`, `curiesRelationInHal()` |
+| HA_4441 | `MissingIdentityException` | `RepresentationException` | Configuration | `inJsonApi()` |
+| HA_4442 | `InvalidMemberNameException` | `RepresentationException` | Configuration | `notAMemberName()`, `relationNotAMemberName()`, `sharedNamespace()`, `identityAttribute()`, `reservedByHal()` |
+| HA_4443 | `ConflictingResourceException` | `RepresentationException` | Configuration | `sameTypeAndId()` |
+| HA_4444 | `UnrenderableResourceException` | `RepresentationException` | Configuration | `emptyInHal()` |
+| HA_4470 | `HypermediaConfigurationException` | — | Configuration | `notAParameterName()`, `pageParametersOverlap()`, `curiesNotAList()`, `notACurie()`, `curieNamedTwice()`, `curieName()`, `curieTemplate()`, `curieWithoutRel()` |
 
 ```php
 use KaririCode\Hateoas\Core\Link\Link;
@@ -404,16 +413,49 @@ try {
 }
 ```
 
+## Upgrading from 2.x
+
+3.0.0 gives each failure its own final class (ADR-006). The codes keep
+their values; HA_4425 is new.
+
+| 2.x | 3.0 |
+|---|---|
+| `InvalidLinkException::invalidHref($rule)` | `InvalidHrefException::activeScheme()`, `emptyTemplate()`, `notAUriReference()`, `notAPagePath()` |
+| `InvalidLinkException::invalidRelation($rule)` | `InvalidRelationException::notARelation()` |
+| `InvalidLinkException::invalidAttribute($attribute, $rule)` | `InvalidAttributeException::notAMediaType()`, `notATitle()`, `notALanguageTag()`, `notAName()`, `profileNotAbsolute()`, `deprecationNotAbsolute()` |
+| `InvalidLinkException::invalidTemplate($offset, $rule)` | the seven rules of `InvalidTemplateException`, such as `unclosedExpression($offset)` |
+| `InvalidLinkException::invalidTemplateValue($variable, $rule)` | `InvalidTemplateValueException::prefixOnComposite($variable)`, `notExpandable($variable)` |
+| `InvalidResourceException::invalidState($rule)` | `InvalidStateException::invalidPropertyName()`, `nestedTooDeep()`, `memberNameNotUtf8()`, `notAJsonValue()` |
+| `InvalidResourceException::invalidEmbedded($rule)` | `InvalidEmbeddedException::notRelationsToResources()`, `itemsNotResources()` |
+| `InvalidResourceException::invalidIdentity($rule)` | `InvalidIdentityException::invalidType()`, `invalidId()`, `idWithoutType()` |
+| `InvalidResourceException::invalidPage($rule)` | `InvalidPageException::numberBelowOne($number)`, `sizeBelowOne($size)`, `totalBelowZero($total)`, `extentAmbiguous()`; a query: `InvalidPageQueryException::nestedTooDeep()`, `notAQueryValue()` (HA_4425) |
+| `InvalidResourceException::invalidLinks($rule)` | `InvalidLinksException::notALinkList()` |
+| `RepresentationException::unrenderableLink($format, $rule)` | `UnrenderableLinkException::templateInLinkHeader()`, `templateInJsonApi()`, `relationRepeatedInJsonApi($relation)`, `curiesRelationInHal()` |
+| `RepresentationException::missingIdentity($format)` | `MissingIdentityException::inJsonApi()` |
+| `RepresentationException::invalidMemberName($where, $rule)` | `InvalidMemberNameException::notAMemberName(JsonApiObject $object, $member)`, `relationNotAMemberName()`, `sharedNamespace($member)`, `identityAttribute($member)`, `reservedByHal($member)` |
+| `RepresentationException::conflictingResource()` | `ConflictingResourceException::sameTypeAndId()` |
+| `RepresentationException::unrenderableResource($format, $rule)` | `UnrenderableResourceException::emptyInHal()` |
+| `HypermediaConfigurationException::invalidSetting($setting, $rule, $previous)` | its eight rules, such as `curieTemplate($previous)` and `notAParameterName($setting)` |
+
+- `InvalidLinkException`, `InvalidResourceException` and
+  `RepresentationException` are interfaces now: a `catch` of them keeps
+  working.
+- The families move: every code is `Configuration`, which kariricode/http's
+  ProblemDetails answers with 500 instead of 422, but HA_4425, a query of the
+  request nested deeper than 8 levels or holding something else than texts,
+  numbers, booleans and null, which stays `Validation`. A query that 2.x
+  refused with HA_4423 is refused with HA_4425.
+
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and
 ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record,
 measured on the CI run of the revision, is
-[QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md).
+[QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
 | Error codes | HA 4400–4499 |
@@ -427,10 +469,10 @@ requirements the package touches, with the tests behind them:
 
 ## Compatibility
 
-The 17 `@api` types are covered: within 2.x, a release does not remove or
+The 34 `@api` types are covered: within 3.x, a release does not remove or
 rename a type, a public method, a public property, a constant or an enum
 case, and does not change a signature in a way that breaks a caller
-(KaririCode Specification 4.6 §32.3). The promise also covers the codes of
+(KaririCode Specification 4.8 §32.3). The promise also covers the codes of
 `HateoasCode`, the expansion of every URI template and the shape of each
 representation. Message texts are not part of it; `Core\Link\Template\Encoder`,
 `Expression`, `Operator`, `VarSpec` and `Core\Resource\Rules` are `@internal`.
@@ -441,7 +483,7 @@ The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit
 (`kcode`): `devkit.php` pins them, `devkit.lock` locks what they install,
 and they run the configs committed at the root; `require-dev` holds only
 kariricode/router, which `RouteLinks` is tested against. Install kcode
-1.8.0 once, on PHP 8.4, then:
+1.9.0 once, on PHP 8.4, then:
 
 ```bash
 composer install    # the runtime and the router, from composer.lock
@@ -458,6 +500,7 @@ composer sbom       # CycloneDX 1.5 to sbom.cdx.json
 | `psalm` | `kcode run psalm` | Psalm at error level 1, no baseline |
 | `complexity` | `kcode complexity` | the budgets of Spec §13 |
 | `perf-audit` | `kcode perf:audit` | the loops of Spec §13.3 |
+| `perf-cachegrind` | `kcode perf:cachegrind` | the instruction lanes `hateoas-hal` and `hateoas-jsonapi` within 1% of their baseline (Spec §13.4, [ADR-007](docs/adr/ADR-007-instruction-lanes.md); needs Valgrind) |
 | `test`, `test-unit`, `test-conformance` | `kcode test` | every suite, or one |
 | `mutation` | `kcode run infection` | MSI and covered MSI of at least 80%, over the unit suite |
 | `check` | the scripts above, in CI order | every gate |
@@ -472,8 +515,9 @@ documentation, its links and their anchors.
 
 ## Documentation
 
-- [SPEC-001: kariricode/hateoas 2.0.0](docs/spec/SPEC-001-hateoas.md)
-- [Architecture decision records](docs/adr) (5)
+- [SPEC-001: kariricode/hateoas 3.0.0](docs/spec/SPEC-001-hateoas.md)
+- [Architecture decision records](docs/adr) (7)
+- [QD-V480-COMPLIANCE: kariricode/hateoas](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/hateoas](docs/quality/QD-V460-COMPLIANCE.md)
 - [KaririCode\Hateoas — Documentation](docs/README.md)
 

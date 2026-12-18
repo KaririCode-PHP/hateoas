@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Hateoas\Core\Link;
 
+use KaririCode\Hateoas\Exception\InvalidAttributeException;
+use KaririCode\Hateoas\Exception\InvalidHrefException;
 use KaririCode\Hateoas\Exception\InvalidLinkException;
+use KaririCode\Hateoas\Exception\InvalidRelationException;
 
 // ── Value: Link ──────────────────────────────────────────────────────
 // A typed link: a relation, a target and its target attributes (RFC 8288).
@@ -82,16 +85,34 @@ final readonly class Link
         public ?string $deprecation = null,
     ) {
         if (preg_match(self::RELATION, $rel) !== 1) {
-            throw InvalidLinkException::invalidRelation('is a lowercase registered name, such as "self" or "next", or a URI or CURIE for an extension');
+            throw InvalidRelationException::notARelation();
         }
 
         self::checkTarget($href, $templated);
-        self::checkAttribute(attribute: 'type', value: $type, pattern: self::MEDIA_TYPE, rule: 'is a media type, such as "application/json"');
-        self::checkAttribute(attribute: 'title', value: $title, pattern: self::TITLE, rule: 'is UTF-8 text of 1 to 512 characters without control characters');
-        self::checkAttribute(attribute: 'hreflang', value: $hreflang, pattern: self::LANGUAGE, rule: 'is a language tag, such as "pt-BR"');
-        self::checkAttribute(attribute: 'name', value: $name, pattern: self::NAME, rule: 'is 1 to 128 letters, digits and ". _ ~ : -"');
-        self::checkAttribute(attribute: 'profile', value: $profile, pattern: self::ABSOLUTE, rule: 'is an absolute URI, not of the "javascript", "vbscript" or "data" scheme');
-        self::checkAttribute(attribute: 'deprecation', value: $deprecation, pattern: self::ABSOLUTE, rule: 'is an absolute URI, not of the "javascript", "vbscript" or "data" scheme');
+
+        if (!self::fits($type, self::MEDIA_TYPE)) {
+            throw InvalidAttributeException::notAMediaType();
+        }
+
+        if (!self::fits($title, self::TITLE)) {
+            throw InvalidAttributeException::notATitle();
+        }
+
+        if (!self::fits($hreflang, self::LANGUAGE)) {
+            throw InvalidAttributeException::notALanguageTag();
+        }
+
+        if (!self::fits($name, self::NAME)) {
+            throw InvalidAttributeException::notAName();
+        }
+
+        if (!self::fits($profile, self::ABSOLUTE)) {
+            throw InvalidAttributeException::profileNotAbsolute();
+        }
+
+        if (!self::fits($deprecation, self::ABSOLUTE)) {
+            throw InvalidAttributeException::deprecationNotAbsolute();
+        }
     }
 
     /**
@@ -122,29 +143,31 @@ final readonly class Link
     private static function checkTarget(string $href, bool $templated): void
     {
         if (preg_match(self::ACTIVE, $href) === 1) {
-            throw InvalidLinkException::invalidHref('names no "javascript", "vbscript" or "data" scheme, which a client would run');
+            throw InvalidHrefException::activeScheme();
         }
 
         if ($templated) {
             $template = new UriTemplate($href);
 
             if ($template->template === '') {
-                throw InvalidLinkException::invalidHref('is a URI template that is not empty');
+                throw InvalidHrefException::emptyTemplate();
             }
 
             return;
         }
 
         if (preg_match(self::TARGET, $href) !== 1) {
-            throw InvalidLinkException::invalidHref('is a URI reference: not empty, without whitespace, control characters, quotes, braces or "<>\\^`|"');
+            throw InvalidHrefException::notAUriReference();
         }
     }
 
-    /** @param non-empty-string $pattern */
-    private static function checkAttribute(string $attribute, ?string $value, string $pattern, string $rule): void
+    /**
+     * Whether an attribute, when the link has it, matches its rule.
+     *
+     * @param non-empty-string $pattern
+     */
+    private static function fits(?string $value, string $pattern): bool
     {
-        if ($value !== null && preg_match($pattern, $value) !== 1) {
-            throw InvalidLinkException::invalidAttribute($attribute, $rule);
-        }
+        return $value === null || preg_match($pattern, $value) === 1;
     }
 }

@@ -16,8 +16,9 @@ use KaririCode\Hateoas\Core\Resource\Resource;
 use KaririCode\Hateoas\Core\Resource\ResourceCollection;
 use KaririCode\Hateoas\Core\Resource\Rules;
 use KaririCode\Hateoas\Exception\HypermediaConfigurationException;
-use KaririCode\Hateoas\Exception\InvalidLinkException;
-use KaririCode\Hateoas\Exception\RepresentationException;
+use KaririCode\Hateoas\Exception\InvalidMemberNameException;
+use KaririCode\Hateoas\Exception\UnrenderableLinkException;
+use KaririCode\Hateoas\Exception\UnrenderableResourceException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -26,7 +27,9 @@ use PHPUnit\Framework\TestCase;
 
 /** The shapes of draft-kelly-json-hal: the resource object, _links, _embedded and CURIEs. */
 #[CoversClass(HalRenderer::class)]
-#[CoversClass(RepresentationException::class)]
+#[CoversClass(InvalidMemberNameException::class)]
+#[CoversClass(UnrenderableLinkException::class)]
+#[CoversClass(UnrenderableResourceException::class)]
 #[CoversClass(HypermediaConfigurationException::class)]
 #[UsesClass(Curie::class)]
 #[UsesClass(Link::class)]
@@ -38,7 +41,6 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(VarSpec::class)]
 #[UsesClass(Operator::class)]
 #[UsesClass(Encoder::class)]
-#[UsesClass(InvalidLinkException::class)]
 final class HalRendererTest extends TestCase
 {
     #[Test]
@@ -132,7 +134,7 @@ final class HalRendererTest extends TestCase
     #[Test]
     public function aLinkOfTheRelationCuriesIsRefused(): void
     {
-        $this->expectExceptionObject(RepresentationException::unrenderableLink('HAL', 'reserves the relation "curies" for the CURIEs of the renderer'));
+        $this->expectExceptionObject(UnrenderableLinkException::curiesRelationInHal());
 
         (new HalRenderer())->render(new Resource(links: [new Link('curies', '/docs')]));
     }
@@ -150,7 +152,7 @@ final class HalRendererTest extends TestCase
     #[DataProvider('reservedProperties')]
     public function aPropertyHalReservesIsRefused(Resource|ResourceCollection $resource): void
     {
-        $this->expectExceptionObject(RepresentationException::invalidMemberName('HAL resource', 'is not "_links" or "_embedded", which HAL reserves'));
+        $this->expectExceptionObject(InvalidMemberNameException::reservedByHal('_links'));
 
         (new HalRenderer())->render($resource);
     }
@@ -167,7 +169,7 @@ final class HalRendererTest extends TestCase
     #[DataProvider('emptyResources')]
     public function aResourceWithNothingToWriteIsRefused(Resource|ResourceCollection $resource): void
     {
-        $this->expectExceptionObject(RepresentationException::unrenderableResource('HAL', 'writes each resource as an object: give it a property, a link or an embedded resource'));
+        $this->expectExceptionObject(UnrenderableResourceException::emptyInHal());
 
         (new HalRenderer())->render($resource);
     }
@@ -179,20 +181,20 @@ final class HalRendererTest extends TestCase
         self::assertSame(['_links' => ['curies' => [['name' => 'a', 'href' => '{rel}', 'templated' => true]]]], (new HalRenderer([new Curie('a', '{rel}')]))->render(new Resource()));
     }
 
-    /** @return iterable<string, array{array<array-key, mixed>}> */
+    /** @return iterable<string, array{array<array-key, mixed>, HypermediaConfigurationException}> */
     public static function badCuries(): iterable
     {
-        yield 'a text' => [['acme']];
-        yield 'one name twice' => [[new Curie('acme', '/a/{rel}'), new Curie('acme', '/b/{rel}')]];
-        yield 'a map' => [['acme' => new Curie('acme', '/a/{rel}')]];
+        yield 'a text' => [['acme'], HypermediaConfigurationException::notACurie()];
+        yield 'one name twice' => [[new Curie('acme', '/a/{rel}'), new Curie('acme', '/b/{rel}')], HypermediaConfigurationException::curieNamedTwice('acme')];
+        yield 'a map' => [['acme' => new Curie('acme', '/a/{rel}')], HypermediaConfigurationException::curiesNotAList()];
     }
 
     /** @param array<array-key, mixed> $curies */
     #[Test]
     #[DataProvider('badCuries')]
-    public function curiesAreAListOfCurieEachNameOnce(array $curies): void
+    public function curiesAreAListOfCurieEachNameOnce(array $curies, HypermediaConfigurationException $expected): void
     {
-        $this->expectExceptionObject(HypermediaConfigurationException::invalidSetting('curies', 'is a list of Curie, each name once'));
+        $this->expectExceptionObject($expected);
 
         // @phpstan-ignore argument.type (the run-time check is the point)
         new HalRenderer($curies);

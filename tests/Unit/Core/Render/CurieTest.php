@@ -12,7 +12,7 @@ use KaririCode\Hateoas\Core\Link\UriTemplate;
 use KaririCode\Hateoas\Core\Render\Curie;
 use KaririCode\Hateoas\Exception\HateoasCode;
 use KaririCode\Hateoas\Exception\HypermediaConfigurationException;
-use KaririCode\Hateoas\Exception\InvalidLinkException;
+use KaririCode\Hateoas\Exception\InvalidTemplateException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -26,7 +26,6 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(VarSpec::class)]
 #[UsesClass(Operator::class)]
 #[UsesClass(Encoder::class)]
-#[UsesClass(InvalidLinkException::class)]
 final class CurieTest extends TestCase
 {
     #[Test]
@@ -52,7 +51,7 @@ final class CurieTest extends TestCase
     #[DataProvider('badNames')]
     public function aNameOutOfTheRulesIsRefused(string $name): void
     {
-        $this->expectExceptionObject(HypermediaConfigurationException::invalidSetting('curie', 'is named by a letter or "_", then letters, digits, "_", "." and "-"'));
+        $this->expectExceptionObject(HypermediaConfigurationException::curieName('1st'));
 
         new Curie($name, '/rels/{rel}');
     }
@@ -64,8 +63,9 @@ final class CurieTest extends TestCase
             new Curie('acme', '/rels/{rel');
             self::fail('a HypermediaConfigurationException was expected');
         } catch (HypermediaConfigurationException $error) {
-            self::assertSame('[HA_4470] The setting "curie" has an href that is a URI template of RFC 6570.', $error->getMessage());
-            self::assertInstanceOf(InvalidLinkException::class, $error->getPrevious());
+            self::assertSame('[HA_4470] The href of a CURIE is a URI template of RFC 6570.', $error->getMessage());
+            self::assertSame('curie', $error->setting);
+            self::assertInstanceOf(InvalidTemplateException::class, $error->getPrevious());
             self::assertSame(HateoasCode::InvalidTemplate, $error->getPrevious()->errorCode);
         }
     }
@@ -82,7 +82,7 @@ final class CurieTest extends TestCase
     #[DataProvider('badTemplates')]
     public function theTemplateTakesTheOneVariableRel(string $href): void
     {
-        $this->expectExceptionObject(HypermediaConfigurationException::invalidSetting('curie', 'has an href template with the one variable {rel}'));
+        $this->expectExceptionObject(HypermediaConfigurationException::curieWithoutRel());
 
         new Curie('acme', $href);
     }

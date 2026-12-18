@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace KaririCode\Hateoas\Core\Render;
 
 use KaririCode\Hateoas\Core\Link\Link;
+use KaririCode\Hateoas\Exception\InvalidLinksException;
 use KaririCode\Hateoas\Exception\InvalidResourceException;
 use KaririCode\Hateoas\Exception\RepresentationException;
+use KaririCode\Hateoas\Exception\UnrenderableLinkException;
 
 // ── Service: LinkHeader ──────────────────────────────────────────────
 // Links as the value of an HTTP Link header (RFC 8288 §3).
@@ -49,7 +51,7 @@ final readonly class LinkHeader
     public function render(array $links): string
     {
         if (!array_is_list($links) || array_filter($links, static fn(mixed $link): bool => !$link instanceof Link) !== []) {
-            throw InvalidResourceException::invalidLinks('of a Link header are a list of Link');
+            throw InvalidLinksException::notALinkList();
         }
 
         return implode(', ', array_map(self::value(...), $links));
@@ -58,7 +60,7 @@ final readonly class LinkHeader
     private static function value(Link $link): string
     {
         if ($link->templated) {
-            throw RepresentationException::unrenderableLink('A Link header', 'takes no URI template');
+            throw UnrenderableLinkException::templateInLinkHeader();
         }
 
         $value = '<' . self::target($link->href) . '>';

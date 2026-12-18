@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Hateoas\Core\Pagination;
 
+use KaririCode\Hateoas\Exception\InvalidPageException;
 use KaririCode\Hateoas\Exception\InvalidResourceException;
 
 // ── Value: Page ──────────────────────────────────────────────────────
@@ -43,12 +44,20 @@ final readonly class Page
         public ?int $total = null,
         public ?bool $more = null,
     ) {
-        if ($number < 1 || $size < 1 || ($total !== null && $total < 0)) {
-            throw InvalidResourceException::invalidPage('has a number and a size of 1 or more, and a total of 0 or more');
+        if ($number < 1) {
+            throw InvalidPageException::numberBelowOne($number);
+        }
+
+        if ($size < 1) {
+            throw InvalidPageException::sizeBelowOne($size);
+        }
+
+        if ($total !== null && $total < 0) {
+            throw InvalidPageException::totalBelowZero($total);
         }
 
         if (($total === null) === ($more === null)) {
-            throw InvalidResourceException::invalidPage('knows its total or whether more pages follow: one of the two');
+            throw InvalidPageException::extentAmbiguous();
         }
     }
 

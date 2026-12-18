@@ -7,7 +7,10 @@ namespace KaririCode\Hateoas\Tests\Unit\Core\Resource;
 use KaririCode\Hateoas\Core\Link\Link;
 use KaririCode\Hateoas\Core\Resource\Resource;
 use KaririCode\Hateoas\Core\Resource\Rules;
-use KaririCode\Hateoas\Exception\InvalidResourceException;
+use KaririCode\Hateoas\Exception\InvalidEmbeddedException;
+use KaririCode\Hateoas\Exception\InvalidIdentityException;
+use KaririCode\Hateoas\Exception\InvalidLinksException;
+use KaririCode\Hateoas\Exception\InvalidStateException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -17,7 +20,10 @@ use stdClass;
 
 #[CoversClass(Resource::class)]
 #[CoversClass(Rules::class)]
-#[CoversClass(InvalidResourceException::class)]
+#[CoversClass(InvalidEmbeddedException::class)]
+#[CoversClass(InvalidIdentityException::class)]
+#[CoversClass(InvalidLinksException::class)]
+#[CoversClass(InvalidStateException::class)]
 #[UsesClass(Link::class)]
 final class ResourceTest extends TestCase
 {
@@ -38,11 +44,11 @@ final class ResourceTest extends TestCase
         self::assertSame(['orders', null], [(new Resource(type: 'orders'))->type, (new Resource(type: 'orders'))->id]);
     }
 
-    /** @return iterable<string, array{array<array-key, mixed>, string}> */
+    /** @return iterable<string, array{array<array-key, mixed>, InvalidStateException}> */
     public static function badStates(): iterable
     {
-        $names = 'names each property with a non-empty UTF-8 text that is not an integer';
-        $values = 'holds only null, booleans, integers, finite numbers, UTF-8 texts and arrays of them';
+        $names = InvalidStateException::invalidPropertyName();
+        $values = InvalidStateException::notAJsonValue();
 
         yield 'a list' => [['a', 'b'], $names];
         yield 'an integer key' => [['5' => 'x'], $names];
@@ -53,16 +59,16 @@ final class ResourceTest extends TestCase
         yield 'not a number' => [['total' => NAN], $values];
         yield 'a text not UTF-8' => [['name' => "\xC3("], $values];
         yield 'an object in a list' => [['items' => [1, new stdClass()]], $values];
-        yield 'a nested key not UTF-8' => [['items' => ["\xC3(" => 1]], 'names its members in UTF-8'];
-        yield 'arrays 65 levels deep, the state the first' => [['deep' => self::nest(63)], 'nests arrays at most 64 levels deep'];
+        yield 'a nested key not UTF-8' => [['items' => ["\xC3(" => 1]], InvalidStateException::memberNameNotUtf8()];
+        yield 'arrays 65 levels deep, the state the first' => [['deep' => self::nest(63)], InvalidStateException::nestedTooDeep()];
     }
 
     /** @param array<array-key, mixed> $state */
     #[Test]
     #[DataProvider('badStates')]
-    public function stateJsonCannotEncodeAsItIsIsRefused(array $state, string $rule): void
+    public function stateJsonCannotEncodeAsItIsIsRefused(array $state, InvalidStateException $expected): void
     {
-        $this->expectExceptionObject(InvalidResourceException::invalidState($rule));
+        $this->expectExceptionObject($expected);
 
         // @phpstan-ignore argument.type (the run-time check is the point)
         new Resource($state);
@@ -87,7 +93,7 @@ final class ResourceTest extends TestCase
     #[DataProvider('badLinks')]
     public function linksAreAListOfLink(array $links): void
     {
-        $this->expectExceptionObject(InvalidResourceException::invalidLinks('of a resource or a collection are a list of Link'));
+        $this->expectExceptionObject(InvalidLinksException::notALinkList());
 
         // @phpstan-ignore argument.type (the run-time check is the point)
         new Resource(links: $links);
@@ -108,33 +114,34 @@ final class ResourceTest extends TestCase
     #[DataProvider('badEmbedded')]
     public function embeddedResourcesMapRelationsToResources(array $embedded): void
     {
-        $this->expectExceptionObject(InvalidResourceException::invalidEmbedded('map link relations to a Resource or a list of Resource'));
+        $this->expectExceptionObject(InvalidEmbeddedException::notRelationsToResources());
 
         // @phpstan-ignore argument.type (the run-time check is the point)
         new Resource(embedded: $embedded);
     }
 
-    /** @return iterable<string, array{?string, ?string, string}> */
+    /** @return iterable<string, array{?string, ?string, InvalidIdentityException}> */
     public static function badIdentities(): iterable
     {
-        $rule = 'has a type of letters, digits, "-" and "_", and an id of 1 to 1024 characters';
+        $type = InvalidIdentityException::invalidType();
+        $id = InvalidIdentityException::invalidId();
 
-        yield 'a type with a space' => ['or ders', '7', $rule];
-        yield 'a type that starts with a hyphen' => ['-orders', '7', $rule];
-        yield 'a type that ends with an underscore' => ['orders_', '7', $rule];
-        yield 'a type too long' => [str_repeat('a', 129), '7', $rule];
-        yield 'an empty id' => ['orders', '', $rule];
-        yield 'an id with a new line' => ['orders', "7\n", $rule];
-        yield 'an id too long' => ['orders', str_repeat('7', 1025), $rule];
-        yield 'an id not UTF-8' => ['orders', "\xC3(", $rule];
-        yield 'an id without a type' => [null, '7', 'gives its id a type'];
+        yield 'a type with a space' => ['or ders', '7', $type];
+        yield 'a type that starts with a hyphen' => ['-orders', '7', $type];
+        yield 'a type that ends with an underscore' => ['orders_', '7', $type];
+        yield 'a type too long' => [str_repeat('a', 129), '7', $type];
+        yield 'an empty id' => ['orders', '', $id];
+        yield 'an id with a new line' => ['orders', "7\n", $id];
+        yield 'an id too long' => ['orders', str_repeat('7', 1025), $id];
+        yield 'an id not UTF-8' => ['orders', "\xC3(", $id];
+        yield 'an id without a type' => [null, '7', InvalidIdentityException::idWithoutType()];
     }
 
     #[Test]
     #[DataProvider('badIdentities')]
-    public function anIdentityOutOfTheRulesIsRefused(?string $type, ?string $id, string $rule): void
+    public function anIdentityOutOfTheRulesIsRefused(?string $type, ?string $id, InvalidIdentityException $expected): void
     {
-        $this->expectExceptionObject(InvalidResourceException::invalidIdentity($rule));
+        $this->expectExceptionObject($expected);
 
         new Resource(type: $type, id: $id);
     }

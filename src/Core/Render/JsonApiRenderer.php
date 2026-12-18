@@ -7,7 +7,12 @@ namespace KaririCode\Hateoas\Core\Render;
 use KaririCode\Hateoas\Core\Link\Link;
 use KaririCode\Hateoas\Core\Resource\Resource;
 use KaririCode\Hateoas\Core\Resource\ResourceCollection;
+use KaririCode\Hateoas\Enum\JsonApiObject;
+use KaririCode\Hateoas\Exception\ConflictingResourceException;
+use KaririCode\Hateoas\Exception\InvalidMemberNameException;
+use KaririCode\Hateoas\Exception\MissingIdentityException;
 use KaririCode\Hateoas\Exception\RepresentationException;
+use KaririCode\Hateoas\Exception\UnrenderableLinkException;
 
 // ── Service: JsonApiRenderer ─────────────────────────────────────────
 // A resource or a collection as a JSON:API 1.1 document.
@@ -77,14 +82,14 @@ final readonly class JsonApiRenderer
      */
     private function collection(array $document, ResourceCollection $collection): array
     {
-        $links = $this->links($collection->links, 'document links');
+        $links = $this->links($collection->links, JsonApiObject::DocumentLinks);
 
         if ($links !== []) {
             $document['links'] = $links;
         }
 
         if ($collection->state !== []) {
-            self::names(members: $collection->state, where: 'meta');
+            self::names(members: $collection->state, where: JsonApiObject::Meta);
             $document['meta'] = $collection->state;
         }
 
@@ -96,19 +101,21 @@ final readonly class JsonApiRenderer
     {
         $attributes = self::attributes($resource);
         $relationships = array_map(static fn(Resource|array $embedded): array => ['data' => is_array($embedded) ? array_map(self::identifier(...), $embedded) : self::identifier($embedded)], $resource->embedded);
-        self::names(members: $attributes, where: 'attributes');
-        self::names(members: $relationships, where: 'relationships');
+        self::names(members: $attributes, where: JsonApiObject::Attributes);
+        self::names(members: $relationships, where: JsonApiObject::Relationships);
         self::nested($attributes);
 
-        if (array_intersect_key($attributes, $relationships) !== [] || array_intersect_key($relationships, self::IDENTITY) !== []) {
-            throw RepresentationException::invalidMemberName('resource', 'is used once among the attributes, the relationships, "type" and "id", which share one namespace');
+        $shared = array_keys(array_intersect_key($attributes, $relationships) + array_intersect_key($relationships, self::IDENTITY));
+
+        if ($shared !== []) {
+            throw InvalidMemberNameException::sharedNamespace($shared[0]);
         }
 
         return array_filter([
             ...self::identifier($resource),
             'attributes' => $attributes === [] ? null : $attributes,
             'relationships' => $relationships === [] ? null : $relationships,
-            'links' => $this->links($resource->links, 'resource links') ?: null,
+            'links' => $this->links($resource->links, JsonApiObject::ResourceLinks) ?: null,
         ], static fn(mixed $member): bool => $member !== null);
     }
 
@@ -142,7 +149,7 @@ final readonly class JsonApiRenderer
                     $included[] = $object;
                     $pending[] = $resource;
                 } elseif ($known !== $object) {
-                    throw RepresentationException::conflictingResource();
+                    throw ConflictingResourceException::sameTypeAndId();
                 }
             }
         }
@@ -155,17 +162,21 @@ final readonly class JsonApiRenderer
      *
      * @return array<string, string|array<string, string>>
      */
-    private function links(array $links, string $where): array
+    private function links(array $links, JsonApiObject $where): array
     {
         $rendered = [];
 
         foreach ($links as $link) {
-            if ($link->templated || isset($rendered[$link->rel])) {
-                throw RepresentationException::unrenderableLink('JSON:API', 'takes one link per relation in a links object, and no URI template');
+            if ($link->templated) {
+                throw UnrenderableLinkException::templateInJsonApi();
+            }
+
+            if (isset($rendered[$link->rel])) {
+                throw UnrenderableLinkException::relationRepeatedInJsonApi($link->rel);
             }
 
             if (preg_match(self::MEMBER, $link->rel) !== 1) {
-                throw RepresentationException::invalidMemberName($where, 'is a relation JSON:API can name a member with, such as "self" or "next": letters, digits and characters beyond ASCII, with "-", "_" or spaces inside');
+                throw InvalidMemberNameException::relationNotAMemberName(object: $where, member: $link->rel);
             }
 
             $rendered[$link->rel] = self::link($link);
@@ -198,7 +209,7 @@ final readonly class JsonApiRenderer
 
         foreach (array_intersect_key($resource->state, self::IDENTITY) as $member => $value) {
             if (!(is_string($value) || is_int($value)) || (string) $value !== $identity[$member]) {
-                throw RepresentationException::invalidMemberName('attributes', 'is not "type" or "id", unless it holds the identity of the resource');
+                throw InvalidMemberNameException::identityAttribute($member);
             }
         }
 
@@ -211,7 +222,7 @@ final readonly class JsonApiRenderer
     private static function identifier(Resource $resource): array
     {
         if ($resource->type === null || $resource->id === null) {
-            throw RepresentationException::missingIdentity('A JSON:API document');
+            throw MissingIdentityException::inJsonApi();
         }
 
         return ['type' => $resource->type, 'id' => $resource->id];
@@ -238,11 +249,11 @@ final readonly class JsonApiRenderer
     }
 
     /** @param array<array-key, mixed> $members */
-    private static function names(array $members, string $where): void
+    private static function names(array $members, JsonApiObject $where): void
     {
         foreach (array_keys($members) as $name) {
             if (preg_match(self::MEMBER, (string) $name) !== 1) {
-                throw RepresentationException::invalidMemberName($where, 'is letters, digits and characters beyond ASCII, with "-", "_" or spaces inside');
+                throw InvalidMemberNameException::notAMemberName(object: $where, member: (string) $name);
             }
         }
     }
@@ -264,7 +275,7 @@ final readonly class JsonApiRenderer
             }
 
             if (!array_is_list($value)) {
-                self::names(members: $value, where: 'attributes');
+                self::names(members: $value, where: JsonApiObject::Attributes);
             }
 
             self::nested($value);

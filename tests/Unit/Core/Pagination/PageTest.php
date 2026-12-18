@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace KaririCode\Hateoas\Tests\Unit\Core\Pagination;
 
 use KaririCode\Hateoas\Core\Pagination\Page;
-use KaririCode\Hateoas\Exception\InvalidResourceException;
+use KaririCode\Hateoas\Exception\InvalidPageException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Page::class)]
-#[CoversClass(InvalidResourceException::class)]
+#[CoversClass(InvalidPageException::class)]
 final class PageTest extends TestCase
 {
     /** @return iterable<string, array{Page, ?int, ?int, ?int}> */
@@ -40,24 +40,21 @@ final class PageTest extends TestCase
         self::assertSame([$previous, $next, $last], [$page->previous(), $page->next(), $page->last()]);
     }
 
-    /** @return iterable<string, array{int, int, ?int, ?bool, string}> */
+    /** @return iterable<string, array{int, int, ?int, ?bool, InvalidPageException}> */
     public static function badPages(): iterable
     {
-        $range = 'has a number and a size of 1 or more, and a total of 0 or more';
-        $either = 'knows its total or whether more pages follow: one of the two';
-
-        yield 'page zero' => [0, 10, 5, null, $range];
-        yield 'a size of zero' => [1, 0, 5, null, $range];
-        yield 'a negative total' => [1, 10, -1, null, $range];
-        yield 'neither total nor more' => [1, 10, null, null, $either];
-        yield 'both total and more' => [1, 10, 5, true, $either];
+        yield 'page zero' => [0, 10, 5, null, InvalidPageException::numberBelowOne(0)];
+        yield 'a size of zero' => [1, 0, 5, null, InvalidPageException::sizeBelowOne(0)];
+        yield 'a negative total' => [1, 10, -1, null, InvalidPageException::totalBelowZero(-1)];
+        yield 'neither total nor more' => [1, 10, null, null, InvalidPageException::extentAmbiguous()];
+        yield 'both total and more' => [1, 10, 5, true, InvalidPageException::extentAmbiguous()];
     }
 
     #[Test]
     #[DataProvider('badPages')]
-    public function numbersOutOfRangeAreRefused(int $number, int $size, ?int $total, ?bool $more, string $rule): void
+    public function numbersOutOfRangeAreRefused(int $number, int $size, ?int $total, ?bool $more, InvalidPageException $expected): void
     {
-        $this->expectExceptionObject(InvalidResourceException::invalidPage($rule));
+        $this->expectExceptionObject($expected);
 
         new Page($number, $size, $total, $more);
     }

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace KaririCode\Hateoas\Core\Resource;
 
 use KaririCode\Hateoas\Core\Link\Link;
+use KaririCode\Hateoas\Exception\InvalidLinksException;
 use KaririCode\Hateoas\Exception\InvalidResourceException;
+use KaririCode\Hateoas\Exception\InvalidStateException;
 
 // ── Service: Rules ───────────────────────────────────────────────────
 // The checks a resource and a collection share.
@@ -44,7 +46,7 @@ final readonly class Rules
     {
         foreach (array_keys($state) as $key) {
             if (!is_string($key) || $key === '' || preg_match('//u', $key) !== 1) {
-                throw InvalidResourceException::invalidState('names each property with a non-empty UTF-8 text that is not an integer');
+                throw InvalidStateException::invalidPropertyName();
             }
         }
 
@@ -59,7 +61,7 @@ final readonly class Rules
     public static function links(array $links): void
     {
         if (!array_is_list($links) || array_filter($links, static fn(mixed $link): bool => !$link instanceof Link) !== []) {
-            throw InvalidResourceException::invalidLinks('of a resource or a collection are a list of Link');
+            throw InvalidLinksException::notALinkList();
         }
     }
 
@@ -67,12 +69,12 @@ final readonly class Rules
     private static function values(array $values, int $depth): void
     {
         if ($depth > self::DEPTH) {
-            throw InvalidResourceException::invalidState('nests arrays at most 64 levels deep');
+            throw InvalidStateException::nestedTooDeep();
         }
 
         foreach (array_keys($values) as $key) {
             if (is_string($key) && preg_match('//u', $key) !== 1) {
-                throw InvalidResourceException::invalidState('names its members in UTF-8');
+                throw InvalidStateException::memberNameNotUtf8();
             }
 
             self::value($values[$key], $depth);
@@ -85,7 +87,7 @@ final readonly class Rules
             is_array($value) => self::values($value, $depth + 1),
             $value === null, is_bool($value), is_int($value) => null,
             is_float($value) && is_finite($value), is_string($value) && preg_match('//u', $value) === 1 => null,
-            default => throw InvalidResourceException::invalidState('holds only null, booleans, integers, finite numbers, UTF-8 texts and arrays of them'),
+            default => throw InvalidStateException::notAJsonValue(),
         };
     }
 }

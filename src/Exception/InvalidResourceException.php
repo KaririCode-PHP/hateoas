@@ -4,62 +4,36 @@ declare(strict_types=1);
 
 namespace KaririCode\Hateoas\Exception;
 
-use KaririCode\Exception\ValidationException;
-
 // ── Exception: InvalidResourceException ──────────────────────────────
-// A resource, a collection or a page built wrong.
+// A resource, a collection or a page built wrong (codes 4420–4425).
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Thrown when a resource or a collection is built with state JSON cannot
- * encode as it is, links that are not `Link`, embedded resources that are
- * not `Resource`, or an identity out of the rules, and when a page is
- * built with numbers out of range. The mistake is in the code that builds
- * the representation.
+ * A resource, a collection or a page built against its rules: state JSON
+ * cannot encode, embedded resources, an identity, a page out of range,
+ * links that are not a list, or a query of the request that page links
+ * cannot carry.
  *
- * Preconditions: built only through the named constructors.
+ * Implemented by the final failures InvalidEmbeddedException (HA_4421),
+ * InvalidIdentityException (HA_4422), InvalidLinksException (HA_4424),
+ * InvalidPageException (HA_4423), InvalidPageQueryException (HA_4425),
+ * InvalidStateException (HA_4420). Since 3.0.0 it is an interface: each
+ * failure is its own final class (ADR-006), and a catch of this name keeps
+ * working.
  *
- * Thread-safety: an exception, created per failure.
+ * Preconditions: implemented only by the final exceptions of this
+ * namespace.
+ *
+ * Thread-safety: an interface.
  *
  * Side effects: none.
  *
  * Example:
  *
- *     new Resource(['placed' => new DateTimeImmutable()]); // InvalidResourceException 4420
+ *     try { $resource = new Resource($state, $links); } catch (InvalidResourceException $e) { $log->error($e->getMessage()); }
  *
- * References: ADR-001; ADR-005; RFC 8259.
+ * References: KaririCode Specification 4.8.1 §8.4; ADR-005, ADR-006.
  *
  * @api
  */
-final class InvalidResourceException extends ValidationException implements HateoasException
-{
-    private function __construct(HateoasCode $code, string $message)
-    {
-        parent::__construct(errorCode: $code, message: $message);
-    }
-
-    public static function invalidState(string $rule): self
-    {
-        return new self(HateoasCode::InvalidState, "The state of a resource {$rule}.");
-    }
-
-    public static function invalidEmbedded(string $rule): self
-    {
-        return new self(HateoasCode::InvalidEmbedded, "The embedded resources {$rule}.");
-    }
-
-    public static function invalidIdentity(string $rule): self
-    {
-        return new self(HateoasCode::InvalidIdentity, "The identity of a resource {$rule}.");
-    }
-
-    public static function invalidPage(string $rule): self
-    {
-        return new self(HateoasCode::InvalidPage, "The page {$rule}.");
-    }
-
-    public static function invalidLinks(string $rule): self
-    {
-        return new self(HateoasCode::InvalidLinks, "The links {$rule}.");
-    }
-}
+interface InvalidResourceException extends HateoasException {}

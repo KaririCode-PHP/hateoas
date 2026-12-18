@@ -1,0 +1,22 @@
+{
+    "schema_version": "1.0",
+    "php_version": "8.4.28",
+    "lanes": {
+        "hateoas-hal/jit": {
+            "instructions": 413453650,
+            "ratio": null
+        },
+        "hateoas-hal/opcache": {
+            "instructions": 498193432,
+            "ratio": null
+        },
+        "hateoas-jsonapi/jit": {
+            "instructions": 291950758,
+            "ratio": null
+        },
+        "hateoas-jsonapi/opcache": {
+            "instructions": 349319478,
+            "ratio": null
+        }
+    }
+}

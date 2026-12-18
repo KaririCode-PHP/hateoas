@@ -7,7 +7,6 @@ namespace KaririCode\Hateoas\Integration;
 use KaririCode\Hateoas\Core\Link\Link;
 use KaririCode\Hateoas\Exception\InvalidLinkException;
 use KaririCode\Router\Contract\UrlGenerator;
-use KaririCode\Router\Exception\RouteNotFoundException;
 use KaririCode\Router\Exception\UrlGenerationException;
 
 // ── Service: RouteLinks ──────────────────────────────────────────────
@@ -45,8 +44,9 @@ final readonly class RouteLinks
      * @param array<string, string|int> $parameters the route's
      * @param array<string, string>     $query
      *
-     * @throws RouteNotFoundException when the router has no route of that name
-     * @throws UrlGenerationException when a parameter is missing or breaks its type
+     * @throws UrlGenerationException when the router has no route of that name
+     *                                (UnknownRouteNameException, 5021), or a parameter
+     *                                is missing or breaks its type
      * @throws InvalidLinkException 4401 for a relation out of the rules
      */
     public function link(string $rel, string $route, array $parameters = [], array $query = []): Link

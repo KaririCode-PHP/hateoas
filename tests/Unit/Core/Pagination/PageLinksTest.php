@@ -8,8 +8,9 @@ use KaririCode\Hateoas\Core\Link\Link;
 use KaririCode\Hateoas\Core\Pagination\Page;
 use KaririCode\Hateoas\Core\Pagination\PageLinks;
 use KaririCode\Hateoas\Exception\HypermediaConfigurationException;
-use KaririCode\Hateoas\Exception\InvalidLinkException;
-use KaririCode\Hateoas\Exception\InvalidResourceException;
+use KaririCode\Hateoas\Exception\InvalidHrefException;
+use KaririCode\Hateoas\Exception\InvalidPageException;
+use KaririCode\Hateoas\Exception\InvalidPageQueryException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -21,8 +22,7 @@ use stdClass;
 #[CoversClass(HypermediaConfigurationException::class)]
 #[UsesClass(Page::class)]
 #[UsesClass(Link::class)]
-#[UsesClass(InvalidLinkException::class)]
-#[UsesClass(InvalidResourceException::class)]
+#[UsesClass(InvalidPageException::class)]
 final class PageLinksTest extends TestCase
 {
     #[Test]
@@ -79,27 +79,27 @@ final class PageLinksTest extends TestCase
         self::assertSame('/a?offset%5Bpage%5D=1&offset%5Blimit%5D=3', $links->links('/a', [], new Page(number: 1, size: 3, total: 0))[0]->href);
     }
 
-    /** @return iterable<string, array{string, string, string, string}> */
+    /** @return iterable<string, array{string, string, HypermediaConfigurationException}> */
     public static function badSettings(): iterable
     {
-        $name = 'is a query parameter name, with up to three bracketed keys, such as "page[number]"';
-        $apart = 'is not numberParameter, nor a key inside it or around it';
+        $number = HypermediaConfigurationException::notAParameterName('numberParameter');
+        $apart = HypermediaConfigurationException::pageParametersOverlap();
 
-        yield 'an unclosed bracket' => ['page[', 'size', 'numberParameter', $name];
-        yield 'an empty key' => ['page[]', 'size', 'numberParameter', $name];
-        yield 'four keys' => ['a[b][c][d][e]', 'size', 'numberParameter', $name];
-        yield 'a digit first' => ['1page', 'size', 'numberParameter', $name];
-        yield 'a space' => ['page', 'per page', 'sizeParameter', $name];
-        yield 'the same parameter' => ['page', 'page', 'sizeParameter', $apart];
-        yield 'a key inside the number' => ['page', 'page[size]', 'sizeParameter', $apart];
-        yield 'the number inside the size' => ['page[size][n]', 'page[size]', 'sizeParameter', $apart];
+        yield 'an unclosed bracket' => ['page[', 'size', $number];
+        yield 'an empty key' => ['page[]', 'size', $number];
+        yield 'four keys' => ['a[b][c][d][e]', 'size', $number];
+        yield 'a digit first' => ['1page', 'size', $number];
+        yield 'a space' => ['page', 'per page', HypermediaConfigurationException::notAParameterName('sizeParameter')];
+        yield 'the same parameter' => ['page', 'page', $apart];
+        yield 'a key inside the number' => ['page', 'page[size]', $apart];
+        yield 'the number inside the size' => ['page[size][n]', 'page[size]', $apart];
     }
 
     #[Test]
     #[DataProvider('badSettings')]
-    public function parametersThatCannotHoldBothNumbersAreRefused(string $number, string $size, string $setting, string $rule): void
+    public function parametersThatCannotHoldBothNumbersAreRefused(string $number, string $size, HypermediaConfigurationException $expected): void
     {
-        $this->expectExceptionObject(HypermediaConfigurationException::invalidSetting($setting, $rule));
+        $this->expectExceptionObject($expected);
 
         new PageLinks($number, $size);
     }
@@ -124,25 +124,29 @@ final class PageLinksTest extends TestCase
     #[DataProvider('badPaths')]
     public function thePathIsAPathWithoutAQuery(string $path): void
     {
-        $this->expectExceptionObject(InvalidLinkException::invalidHref('of a page is a path without a query or fragment'));
+        $this->expectExceptionObject(InvalidHrefException::notAPagePath());
 
         (new PageLinks())->links($path, [], new Page(number: 1, size: 10, total: 0));
     }
 
-    /** @return iterable<string, array{array<array-key, mixed>}> */
+    /** @return iterable<string, array{array<array-key, mixed>, InvalidPageQueryException}> */
     public static function badQueries(): iterable
     {
-        yield 'an object' => [['at' => new stdClass()]];
-        yield 'an object deep inside' => [['a' => ['b' => [new stdClass()]]]];
-        yield 'nine levels' => [['a' => [[[[[[[[1]]]]]]]]]];
+        yield 'an object' => [['at' => new stdClass()], InvalidPageQueryException::notAQueryValue()];
+        yield 'an object deep inside' => [['a' => ['b' => [new stdClass()]]], InvalidPageQueryException::notAQueryValue()];
+        yield 'nine levels' => [['a' => [[[[[[[[1]]]]]]]]], InvalidPageQueryException::nestedTooDeep()];
     }
 
-    /** @param array<array-key, mixed> $query */
+    /**
+     * The client sent the query, so the failure is a Validation failure an API answers with 422.
+     *
+     * @param array<array-key, mixed> $query
+     */
     #[Test]
     #[DataProvider('badQueries')]
-    public function aQueryOfAnythingElseIsRefused(array $query): void
+    public function aQueryOfAnythingElseIsRefused(array $query, InvalidPageQueryException $expected): void
     {
-        $this->expectExceptionObject(InvalidResourceException::invalidPage('keeps a query of texts, numbers, booleans and arrays of them, at most 8 levels deep'));
+        $this->expectExceptionObject($expected);
 
         (new PageLinks())->links('/orders', $query, new Page(number: 1, size: 10, total: 0));
     }
