@@ -640,8 +640,8 @@ documentation, its links and their anchors.
 
 ## Documentation
 
-- [SPEC-001: kariricode/hateoas 3.0.0](docs/spec/SPEC-001-hateoas.md)
-- [Architecture decision records](docs/adr) (7)
+- [SPEC-001: kariricode/hateoas 3.1.0](docs/spec/SPEC-001-hateoas.md)
+- [Architecture decision records](docs/adr) (9)
 - [QD-V480-COMPLIANCE: kariricode/hateoas](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/hateoas](docs/quality/QD-V460-COMPLIANCE.md)
 - [KaririCode\Hateoas — Documentation](docs/README.md)
