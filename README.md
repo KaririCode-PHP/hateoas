@@ -8,16 +8,18 @@
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
 [![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
-Hypermedia for REST APIs on PHP 8.4: links, RFC 6570 URI templates, resources and collections, rendered as HAL, JSON:API or an RFC 8288 Link header.
+Hypermedia for REST APIs on PHP 8.4: links, RFC 6570 URI templates, resources, collections and forms, rendered as HAL, HAL-FORMS, JSON:API or an RFC 8288 Link header, and JSON:API documents read back into them.
 
 A response that carries its links lets a client follow the API instead of
 building its URLs: the order points at its invoice, the page at the next
-one, the search at the template to fill. This package holds what a
-representation carries (state, typed links, embedded resources) as
-immutable values checked when they are built, and writes the same model as
-HAL, as a JSON:API 1.1 document or as the value of a `Link` header. It
-expands URI templates at all four levels of RFC 6570, builds the links of a
-page, and points links at the named routes of kariricode/router.
+one, the search at the template to fill, and a form says how to change the
+order. This package holds what a representation carries (state, typed
+links, embedded resources, forms) as immutable values checked when they
+are built, writes the same model as HAL, as HAL-FORMS, as a JSON:API 1.1
+document or as the value of a `Link` header, and reads a JSON:API document
+back into it. It expands URI templates at all four levels of RFC 6570,
+builds the links of a page, and points links at the named routes of
+kariricode/router.
 
 ## Contents
 
@@ -29,6 +31,7 @@ page, and points links at the named routes of kariricode/router.
 - [Resources and collections](#resources-and-collections)
 - [Pages](#pages)
 - [Representations](#representations)
+- [Reading JSON:API](#reading-jsonapi)
 - [Routes](#routes)
 - [Limits](#limits)
 - [Architecture](#architecture)
@@ -60,10 +63,20 @@ page, and points links at the named routes of kariricode/router.
   of them with its own links and state. No annotations, no reflection over
   your entities
   ([ADR-001](docs/adr/ADR-001-representations-are-immutable-values.md)).
-- **One model, three representations.** `HalRenderer`, `JsonApiRenderer`
-  and `LinkHeader` write the same values; what a format cannot carry, such
-  as a template in a `Link` header, is refused rather than dropped
+- **One model, four representations.** `HalRenderer`, `HalFormsRenderer`,
+  `JsonApiRenderer` and `LinkHeader` write the same values; what a format
+  cannot carry, such as a template in a `Link` header, is refused rather
+  than dropped
   ([ADR-003](docs/adr/ADR-003-one-model-three-representations.md)).
+- **Forms.** A `Template` with its `Property` list tells a client how to
+  change a resource: the method, the target, the content type and the
+  fields. `HalFormsRenderer` writes them as the `_templates` of HAL-FORMS
+  ([ADR-008](docs/adr/ADR-008-forms-and-hal-forms.md)).
+- **JSON:API read back.** `JsonApiReader` reads the content of a request,
+  or the response of another API, into the same `Resource`, with the
+  resources of `included` in place; a document out of the rules is a
+  `Protocol` failure, HA_4445
+  ([ADR-009](docs/adr/ADR-009-reading-json-api-documents.md)).
 - **Page links.** `PageLinks` writes `self`, `first`, `prev`, `next` and
   `last` for a `Page`, keeping the rest of the query.
 - **Routes.** `RouteLinks` points a link at a named route of
@@ -172,10 +185,11 @@ prefixes (`{x:3}`) and explosion (`{x*}`).
 integers, finite numbers, UTF-8 texts and arrays of them, at most 64
 levels deep), a list of `Link`, embedded resources by relation (one
 `Resource` or a list), and an optional `type` and `id`, which JSON:API
-needs. `withLink()` and `withEmbedded()` return a copy; `linksTo('item')`
-lists the links of one relation. `ResourceCollection` takes the relation of
-its items, the items, and the links and state of the list; `withLinks()`
-adds links to a copy.
+needs, and its forms by name. `withLink()`, `withEmbedded()` and
+`withTemplate()` return a copy; `linksTo('item')` lists the links of one
+relation. `ResourceCollection` takes the relation of its items, the items,
+the links and state of the list and its forms; `withLinks()` adds links to
+a copy.
 
 ## Pages
 
@@ -225,6 +239,61 @@ $order = new Resource(['total' => 120.5], [new Link('self', '/orders/7'), new Li
 echo json_encode($renderer->render($order), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
 // {"total":120.5,"_links":{"self":{"href":"/orders/7"},"acme:refund":{"href":"/orders/7/refund"},"curies":[{"name":"acme","href":"https://docs.acme.example/rels/{rel}","templated":true}]}}
 ```
+
+### HAL-FORMS
+
+A link tells a client where it can go; a form tells it how to change the
+resource. `Template` holds the method, the target, the content type, a
+title and the `Property` list a client fills in; `withTemplate()` adds one
+to a resource by name; `HalFormsRenderer` writes the HAL document with the
+forms in `_templates`:
+
+```php
+use KaririCode\Hateoas\Core\Form\Property;
+use KaririCode\Hateoas\Core\Form\Template;
+use KaririCode\Hateoas\Core\Link\Link;
+use KaririCode\Hateoas\Core\Render\HalFormsRenderer;
+use KaririCode\Hateoas\Core\Resource\Resource;
+
+$order = (new Resource(['status' => 'open', 'total' => 120.5], [new Link('self', '/orders/7')]))
+    ->withTemplate('default', new Template('PATCH', [
+        new Property('status', prompt: 'Status', required: true, regex: '^(open|paid|cancelled)$'),
+        new Property('note', prompt: 'Note', maxLength: 500),
+    ], contentType: 'application/merge-patch+json', title: 'Change the order'))
+    ->withTemplate('cancel', new Template('DELETE', title: 'Cancel the order'));
+
+$renderer = new HalFormsRenderer();
+echo json_encode($renderer->render($order), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+echo $renderer->mediaType($order), "\n";
+// application/prs.hal-forms+json
+```
+
+```json
+{
+    "status": "open",
+    "total": 120.5,
+    "_links": { "self": { "href": "/orders/7" } },
+    "_templates": {
+        "default": {
+            "title": "Change the order",
+            "method": "PATCH",
+            "contentType": "application/merge-patch+json",
+            "properties": [
+                { "name": "status", "prompt": "Status", "required": true, "regex": "^(open|paid|cancelled)$" },
+                { "name": "note", "prompt": "Note", "maxLength": 500 }
+            ]
+        },
+        "cancel": { "title": "Cancel the order", "method": "DELETE", "properties": [] }
+    }
+}
+```
+
+A client takes the form named `default` when it takes one, the self link
+when a form has no `target`, and `application/json` when it has no
+`contentType`. HAL-FORMS places `_templates` at the root, so the forms of
+embedded resources are not written, and requires it: a resource without
+forms is written as HAL, and `mediaType()` gives `application/hal+json`
+for it, the `Content-Type` to send.
 
 ### JSON:API
 
@@ -281,6 +350,46 @@ echo 'Link: ', (new LinkHeader())->render([
 // Link: </orders?page=3>; rel="next", </ajuda>; rel="help"; title*=UTF-8''Ajuda%20%E2%80%94%20pedidos
 ```
 
+## Reading JSON:API
+
+`JsonApiReader` reads a JSON:API document, as `json_decode()` gives it with
+associative arrays, into the `Resource` the renderers write: a server reads
+the content of a request with it, a client the response of a JSON:API API.
+`resource()` reads primary data that is one resource object, `resources()`
+an array of them. The attributes become the state, the links `Link`, and
+each relationship the resources it identifies, those of `included` with
+their attributes and links:
+
+```php
+use KaririCode\Hateoas\Core\Read\JsonApiReader;
+use KaririCode\Hateoas\Core\Resource\Resource;
+
+$content = <<<'JSON'
+    {
+        "data": {
+            "type": "orders",
+            "id": "7",
+            "attributes": {"total": 120.5, "status": "paid"},
+            "relationships": {"customer": {"data": {"type": "customers", "id": "3"}}},
+            "links": {"self": "/orders/7"}
+        },
+        "included": [{"type": "customers", "id": "3", "attributes": {"name": "Ana Souza"}}]
+    }
+    JSON;
+
+$order = (new JsonApiReader())->resource(json_decode($content, true, 64, JSON_THROW_ON_ERROR));
+echo $order->state['status'], "\n";                  // paid
+$customer = $order->embedded['customer'];
+echo $customer instanceof Resource ? $customer->state['name'] : '', "\n";   // Ana Souza
+echo $order->linksTo('self')[0]->href, "\n";        // /orders/7
+```
+
+A document out of the rules (no resource object, an attribute named `id`,
+linkage that is no resource identifier, a link that cannot be a `Link`) is
+refused with HA_4445, a `Protocol` failure that kariricode/http's
+ProblemDetails answers with 400. `meta`, `lid` and the `jsonapi` object are
+ignored, as JSON:API lets a reader ignore what it does not understand.
+
 ## Routes
 
 `RouteLinks` asks kariricode/router for the URL of a named route, so a
@@ -321,6 +430,14 @@ router's own exception.
   `media` and the other parameters of RFC 8288 are not written.
 - `PageLinks` writes offset pages (number and size); cursor pages are
   links you build with `Link`.
+- HAL-FORMS: only the forms of the top resource or collection are written,
+  at the root where HAL-FORMS places them; a property has no `options`
+  (the values to pick from), `cols` or `rows`.
+- Reading JSON:API: a relationship name must also be a link relation, as
+  when it is written (a camel-case name such as `lineItems` is refused), and
+  an attribute named by digits alone is refused, since `json_decode()` turns
+  it into an integer key. Included resources are matched by type and id,
+  one level deep; an empty object reads as an empty array.
 
 [SPEC-001 §6](docs/spec/SPEC-001-hateoas.md#6-known-limits) lists them with
 their reasons.
@@ -332,12 +449,14 @@ their reasons.
 | `src/Core/Link` | 2 | `Link`, `UriTemplate` |
 | `src/Core/Link/Template` | 4 | the parts of a URI template: `Expression`, `VarSpec`, `Operator`, `Encoder` (`@internal`) |
 | `src/Core/Resource` | 3 | `Resource`, `ResourceCollection`, and the `Rules` they share (`@internal`) |
+| `src/Core/Form` | 2 | `Template`, `Property` |
 | `src/Core/Pagination` | 2 | `Page`, `PageLinks` |
-| `src/Core/Render` | 4 | `HalRenderer` with `Curie`, `JsonApiRenderer`, `LinkHeader` |
-| `src/Exception` | 22 | `HateoasCode`, `HateoasException`, three interfaces of blocks and 17 final exceptions, one per code |
+| `src/Core/Render` | 5 | `HalRenderer` with `Curie`, `HalFormsRenderer`, `JsonApiRenderer`, `LinkHeader` |
+| `src/Core/Read` | 1 | `JsonApiReader` |
+| `src/Exception` | 24 | `HateoasCode`, `HateoasException`, three interfaces of blocks and 19 final exceptions, one per code |
 | `src/Enum` | 1 | `JsonApiObject`, the object of a JSON:API member name |
 | `src/Integration` | 1 | `RouteLinks`, the adapter to kariricode/router |
-| `tests` | 18 | Unit (the uritemplate-test suite among its fixtures), Conformance |
+| `tests` | 21 | Unit (the uritemplate-test suite among its fixtures), Conformance |
 
 Details: [docs/README.md](docs/README.md). Quality gates and measured
 results: [QD-V480](docs/quality/QD-V480-COMPLIANCE.md). Working on the
@@ -347,12 +466,13 @@ package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy:
 ## Ecosystem
 
 ```text
-handler ─▶ Resource / ResourceCollection ─┬─ HalRenderer     ─▶ application/hal+json
-             ▲          ▲                 ├─ JsonApiRenderer ─▶ application/vnd.api+json
-             │          │                 └─ LinkHeader      ─▶ Link: header value
-   Link ─────┘    PageLinks(Page)
-     ▲
+handler ─▶ Resource / ResourceCollection ─┬─ HalRenderer      ─▶ application/hal+json
+             ▲          ▲         ▲       ├─ HalFormsRenderer ─▶ application/prs.hal-forms+json
+             │          │         │       ├─ JsonApiRenderer  ─▶ application/vnd.api+json
+   Link ─────┘    PageLinks(Page) │       └─ LinkHeader       ─▶ Link: header value
+     ▲                  Template(Property)
      └── RouteLinks ─▶ kariricode/router UrlGenerator
+application/vnd.api+json ─▶ JsonApiReader ─▶ Resource
 kariricode/exception ^2.1.8   family bases · HA 4400–4499
 ```
 
@@ -374,10 +494,12 @@ has its own final class, built only by its named constructors, one per rule;
 `InvalidLinkException`, `InvalidResourceException` and
 `RepresentationException` are the interfaces of their blocks, and every
 exception implements `HateoasException`
-([ADR-006](docs/adr/ADR-006-one-class-per-failure.md)). All but one are
+([ADR-006](docs/adr/ADR-006-one-class-per-failure.md)). All but two are
 mistakes of the code that builds the response, `Configuration` failures an
-API answers with 500; a query of the request that page links cannot carry
-is the client's, a `Validation` failure answered with 422.
+API answers with 500. Two come from the client: a query of the request
+that page links cannot carry, a `Validation` failure answered with 422, and
+a JSON:API document that does not read, a `Protocol` failure a server
+answers with 400.
 
 | Code | Class | Interface | Family | Named constructors |
 |---|---|---|---|---|
@@ -392,11 +514,13 @@ is the client's, a `Validation` failure answered with 422.
 | HA_4423 | `InvalidPageException` | `InvalidResourceException` | Configuration | `numberBelowOne()`, `sizeBelowOne()`, `totalBelowZero()`, `extentAmbiguous()` |
 | HA_4424 | `InvalidLinksException` | `InvalidResourceException` | Configuration | `notALinkList()` |
 | HA_4425 | `InvalidPageQueryException` | `InvalidResourceException` | Validation | `nestedTooDeep()`, `notAQueryValue()` |
+| HA_4426 | `InvalidFormException` | `InvalidResourceException` | Configuration | `methodNotAToken()`, `propertiesNotProperties()`, `propertyNameOutOfRules()`, `propertyTextOutOfRules()`, `rangeOutOfOrder()`, `templatesNotTemplates()` |
 | HA_4440 | `UnrenderableLinkException` | `RepresentationException` | Configuration | `templateInLinkHeader()`, `templateInJsonApi()`, `relationRepeatedInJsonApi()`, `curiesRelationInHal()` |
 | HA_4441 | `MissingIdentityException` | `RepresentationException` | Configuration | `inJsonApi()` |
-| HA_4442 | `InvalidMemberNameException` | `RepresentationException` | Configuration | `notAMemberName()`, `relationNotAMemberName()`, `sharedNamespace()`, `identityAttribute()`, `reservedByHal()` |
+| HA_4442 | `InvalidMemberNameException` | `RepresentationException` | Configuration | `notAMemberName()`, `relationNotAMemberName()`, `sharedNamespace()`, `identityAttribute()`, `reservedByHal()`, `reservedByHalForms()` |
 | HA_4443 | `ConflictingResourceException` | `RepresentationException` | Configuration | `sameTypeAndId()` |
 | HA_4444 | `UnrenderableResourceException` | `RepresentationException` | Configuration | `emptyInHal()` |
+| HA_4445 | `MalformedDocumentException` | — | Protocol | `noResourceObject()`, `noResourceObjects()`, `resourceObjectOutOfRules()`, `linkageOutOfRules()`, `linkOutOfRules()` |
 | HA_4470 | `HypermediaConfigurationException` | — | Configuration | `notAParameterName()`, `pageParametersOverlap()`, `curiesNotAList()`, `notACurie()`, `curieNamedTwice()`, `curieName()`, `curieTemplate()`, `curieWithoutRel()` |
 
 ```php
@@ -462,7 +586,8 @@ measured on the CI run of the revision, is
 
 The formats it writes, and the editions it follows: RFC 8288 (Web
 Linking), RFC 6570 (URI Template), RFC 8187 (header parameter encoding),
-draft-kelly-json-hal-11 (HAL) and JSON:API 1.1
+draft-kelly-json-hal-11 (HAL), the HAL-FORMS working draft and JSON:API 1.1,
+which it also reads
 ([SPEC-001 §1](docs/spec/SPEC-001-hateoas.md#1-scope)). The ASVS 5.0
 requirements the package touches, with the tests behind them:
 [SECURITY.md](SECURITY.md#asvs-50-requirement-map).

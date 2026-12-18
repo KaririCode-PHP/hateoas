@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Hateoas\Tests\Unit\Exception;
 
 use KaririCode\Contract\Exception\Configuration;
+use KaririCode\Contract\Exception\Protocol;
 use KaririCode\Contract\Exception\Validation;
 use KaririCode\Hateoas\Enum\JsonApiObject;
 use KaririCode\Hateoas\Exception\ConflictingResourceException;
@@ -13,6 +14,7 @@ use KaririCode\Hateoas\Exception\HateoasException;
 use KaririCode\Hateoas\Exception\HypermediaConfigurationException;
 use KaririCode\Hateoas\Exception\InvalidAttributeException;
 use KaririCode\Hateoas\Exception\InvalidEmbeddedException;
+use KaririCode\Hateoas\Exception\InvalidFormException;
 use KaririCode\Hateoas\Exception\InvalidHrefException;
 use KaririCode\Hateoas\Exception\InvalidIdentityException;
 use KaririCode\Hateoas\Exception\InvalidLinksException;
@@ -23,6 +25,7 @@ use KaririCode\Hateoas\Exception\InvalidRelationException;
 use KaririCode\Hateoas\Exception\InvalidStateException;
 use KaririCode\Hateoas\Exception\InvalidTemplateException;
 use KaririCode\Hateoas\Exception\InvalidTemplateValueException;
+use KaririCode\Hateoas\Exception\MalformedDocumentException;
 use KaririCode\Hateoas\Exception\MissingIdentityException;
 use KaririCode\Hateoas\Exception\UnrenderableLinkException;
 use KaririCode\Hateoas\Exception\UnrenderableResourceException;
@@ -55,12 +58,26 @@ use ReflectionProperty;
 #[CoversClass(ConflictingResourceException::class)]
 #[CoversClass(UnrenderableResourceException::class)]
 #[CoversClass(HypermediaConfigurationException::class)]
+#[CoversClass(InvalidFormException::class)]
+#[CoversClass(MalformedDocumentException::class)]
 #[CoversClass(HateoasCode::class)]
 final class NamedConstructorsTest extends TestCase
 {
     /** @return iterable<string, array{\Closure(): HateoasException, HateoasCode, class-string, string, array<string, mixed>}> */
     public static function constructors(): iterable
     {
+        yield 'InvalidFormException::methodNotAToken' => [static fn(): HateoasException => InvalidFormException::methodNotAToken(), HateoasCode::InvalidForm, Configuration::class, '[HA_4426] The method of a form is an HTTP method: a token, such as "POST" or "PATCH".', []];
+        yield 'InvalidFormException::propertiesNotProperties' => [static fn(): HateoasException => InvalidFormException::propertiesNotProperties(), HateoasCode::InvalidForm, Configuration::class, '[HA_4426] The properties of a form are a list of Property, each name once.', []];
+        yield 'InvalidFormException::propertyNameOutOfRules' => [static fn(): HateoasException => InvalidFormException::propertyNameOutOfRules(), HateoasCode::InvalidForm, Configuration::class, '[HA_4426] The name of a form property is 1 to 256 characters of UTF-8 text without control characters.', []];
+        yield 'InvalidFormException::propertyTextOutOfRules' => [static fn(): HateoasException => InvalidFormException::propertyTextOutOfRules(), HateoasCode::InvalidForm, Configuration::class, '[HA_4426] The prompt, placeholder, regex and value of a form property are UTF-8 text without control characters, and the type a lower-case word such as "text" or "email".', []];
+        yield 'InvalidFormException::rangeOutOfOrder' => [static fn(): HateoasException => InvalidFormException::rangeOutOfOrder(), HateoasCode::InvalidForm, Configuration::class, '[HA_4426] A form property has a min not above its max, lengths of 0 or more with the least not above the most, and a step above 0; numbers are finite.', []];
+        yield 'InvalidFormException::templatesNotTemplates' => [static fn(): HateoasException => InvalidFormException::templatesNotTemplates(), HateoasCode::InvalidForm, Configuration::class, '[HA_4426] The forms of a resource map names, such as "default", to Template: letters and digits, with ".", "_", "~", ":" or "-" after the first.', []];
+        yield 'MalformedDocumentException::noResourceObject' => [static fn(): HateoasException => MalformedDocumentException::noResourceObject(), HateoasCode::MalformedDocument, Protocol::class, '[HA_4445] A JSON:API document has a "data" member that holds a resource object.', []];
+        yield 'MalformedDocumentException::noResourceObjects' => [static fn(): HateoasException => MalformedDocumentException::noResourceObjects(), HateoasCode::MalformedDocument, Protocol::class, '[HA_4445] A JSON:API document has a "data" member that holds an array of resource objects.', []];
+        yield 'MalformedDocumentException::resourceObjectOutOfRules' => [static fn(): HateoasException => MalformedDocumentException::resourceObjectOutOfRules(), HateoasCode::MalformedDocument, Protocol::class, '[HA_4445] A JSON:API resource object has a "type", an "id" when it has one, "attributes" and "relationships" as objects, and attributes that are no "type", "id", "relationships" or "links".', []];
+        yield 'MalformedDocumentException::linkageOutOfRules' => [static fn(): HateoasException => MalformedDocumentException::linkageOutOfRules(), HateoasCode::MalformedDocument, Protocol::class, '[HA_4445] A JSON:API relationship is an object whose "data", when given, is null, a resource identifier or an array of them, under a name that can be a link relation.', []];
+        yield 'MalformedDocumentException::linkOutOfRules' => [static fn(): HateoasException => MalformedDocumentException::linkOutOfRules(), HateoasCode::MalformedDocument, Protocol::class, '[HA_4445] A JSON:API link is a URI or an object with an "href", under a name that can be a link relation.', []];
+        yield 'InvalidMemberNameException::reservedByHalForms' => [static fn(): HateoasException => InvalidMemberNameException::reservedByHalForms(member: '_templates'), HateoasCode::InvalidMemberName, Configuration::class, '[HA_4442] A property of a HAL-FORMS document is not "_templates", which HAL-FORMS reserves.', ['member' => '_templates']];
         yield 'InvalidHrefException::activeScheme' => [static fn(): HateoasException => InvalidHrefException::activeScheme(), HateoasCode::InvalidHref, Configuration::class, '[HA_4400] The href of a link names no "javascript", "vbscript" or "data" scheme, which a client would run.', []];
         yield 'InvalidHrefException::emptyTemplate' => [static fn(): HateoasException => InvalidHrefException::emptyTemplate(), HateoasCode::InvalidHref, Configuration::class, '[HA_4400] The href of a templated link is a URI template that is not empty.', []];
         yield 'InvalidHrefException::notAUriReference' => [static fn(): HateoasException => InvalidHrefException::notAUriReference(), HateoasCode::InvalidHref, Configuration::class, '[HA_4400] The href of a link is a URI reference: not empty, without whitespace, control characters, quotes, braces or "<>\\^`|".', []];

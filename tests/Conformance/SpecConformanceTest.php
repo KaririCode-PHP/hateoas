@@ -6,6 +6,7 @@ namespace KaririCode\Hateoas\Tests\Conformance;
 
 use JsonException;
 use KaririCode\Exception\ConfigurationException;
+use KaririCode\Exception\ProtocolException;
 use KaririCode\Exception\ValidationException;
 use KaririCode\Hateoas\Exception\HateoasException;
 use PhpToken;
@@ -36,7 +37,7 @@ final class SpecConformanceTest extends TestCase
     private const string NAMESPACE = 'KaririCode\Hateoas';
 
     /** The families of kariricode/exception the mistakes of this package belong to (ADR-005). */
-    private const array FAMILIES = [ConfigurationException::class, ValidationException::class];
+    private const array FAMILIES = [ConfigurationException::class, ProtocolException::class, ValidationException::class];
 
     /** The types only the package itself uses: the parts of a URI template and the rules a resource and a collection share (ADR-001). */
     private const array INTERNAL = ['Core/Link/Template/Encoder.php', 'Core/Link/Template/Expression.php', 'Core/Link/Template/Operator.php', 'Core/Link/Template/VarSpec.php', 'Core/Resource/Rules.php'];
@@ -87,7 +88,7 @@ final class SpecConformanceTest extends TestCase
         }
 
         self::assertSame([], $found);
-        self::assertCount(39, self::types(), 'src/ holds the 39 types of SPEC-001 §2');
+        self::assertCount(45, self::types(), 'src/ holds the 45 types of SPEC-001 §2');
     }
 
     #[Test]
@@ -388,9 +389,10 @@ final class SpecConformanceTest extends TestCase
         sort($exceptions);
         self::assertSame([
             'ConflictingResourceException', 'HypermediaConfigurationException', 'InvalidAttributeException', 'InvalidEmbeddedException',
-            'InvalidHrefException', 'InvalidIdentityException', 'InvalidLinksException', 'InvalidMemberNameException', 'InvalidPageException',
-            'InvalidPageQueryException', 'InvalidRelationException', 'InvalidStateException', 'InvalidTemplateException',
-            'InvalidTemplateValueException', 'MissingIdentityException', 'UnrenderableLinkException', 'UnrenderableResourceException',
+            'InvalidFormException', 'InvalidHrefException', 'InvalidIdentityException', 'InvalidLinksException', 'InvalidMemberNameException',
+            'InvalidPageException', 'InvalidPageQueryException', 'InvalidRelationException', 'InvalidStateException', 'InvalidTemplateException',
+            'InvalidTemplateValueException', 'MalformedDocumentException', 'MissingIdentityException', 'UnrenderableLinkException',
+            'UnrenderableResourceException',
         ], $exceptions, 'one final class per code (ADR-006)');
     }
 
@@ -508,7 +510,7 @@ final class SpecConformanceTest extends TestCase
     public function adrsFollowTheCanonicalSections(): void
     {
         $adrs = self::glob('/docs/adr/ADR-[0-9][0-9][0-9]-*.md');
-        self::assertCount(7, $adrs);
+        self::assertCount(9, $adrs);
 
         foreach ($adrs as $adr) {
             preg_match_all('/^## (.+)$/m', (string) file_get_contents($adr), $sections);

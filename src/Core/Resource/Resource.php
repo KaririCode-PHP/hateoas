@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Hateoas\Core\Resource;
 
+use KaririCode\Hateoas\Core\Form\Template;
 use KaririCode\Hateoas\Core\Link\Link;
 use KaririCode\Hateoas\Exception\InvalidEmbeddedException;
 use KaririCode\Hateoas\Exception\InvalidIdentityException;
@@ -17,11 +18,13 @@ use KaririCode\Hateoas\Exception\InvalidResourceException;
  * What a response says about one resource, whatever the format: its state
  * (properties JSON encodes, already normalized by the application), the
  * links a client can follow from it, the resources embedded with it by
- * relation, and, for JSON:API, its type and id. Values are checked when
- * the resource is built; a renderer checks only what its own format adds.
+ * relation, for JSON:API its type and id, and the forms a client fills in
+ * to change it, which HAL-FORMS writes. Values are checked when the
+ * resource is built; a renderer checks only what its own format adds.
  *
  * Preconditions: state holds plain values (Rules); links are `Link`;
- * embedded resources are keyed by a link relation.
+ * embedded resources are keyed by a link relation; forms are `Template`
+ * keyed by name.
  *
  * Thread-safety: immutable; `with…()` returns a new resource.
  *
@@ -32,7 +35,7 @@ use KaririCode\Hateoas\Exception\InvalidResourceException;
  *     $order = new Resource(['id' => 7, 'total' => 120.5], [new Link('self', '/orders/7')], type: 'orders', id: '7');
  *     $order = $order->withEmbedded('customer', new Resource(['name' => 'Ana'], type: 'customers', id: '3'));
  *
- * References: ADR-001; SPEC-001 §2.
+ * References: ADR-001; ADR-008; SPEC-001 §2.
  *
  * @api
  */
@@ -47,9 +50,10 @@ final readonly class Resource
     /**
      * @param array<string, mixed>                   $state
      * @param list<Link>                             $links
-     * @param array<string, Resource|list<Resource>> $embedded by link relation
+     * @param array<string, Resource|list<Resource>> $embedded  by link relation
+     * @param array<string, Template>                $templates the forms of the resource, by name, "default" first (HAL-FORMS)
      *
-     * @throws InvalidResourceException 4420 for state, 4424 for links, 4421 for embedded resources, 4422 for an identity out of the rules
+     * @throws InvalidResourceException 4420 for state, 4424 for links, 4421 for embedded resources, 4422 for an identity, 4426 for forms out of the rules
      */
     public function __construct(
         public array $state = [],
@@ -57,9 +61,14 @@ final readonly class Resource
         public array $embedded = [],
         public ?string $type = null,
         public ?string $id = null,
+        public array $templates = [],
     ) {
         Rules::state($state);
         Rules::links($links);
+
+        if ($templates !== []) {
+            Rules::templates($templates);
+        }
         self::checkEmbedded($embedded);
 
         if ($type !== null && preg_match(self::TYPE, $type) !== 1) {
@@ -78,7 +87,18 @@ final readonly class Resource
     /** The resource with one more link. */
     public function withLink(Link $link): self
     {
-        return new self(state: $this->state, links: [...$this->links, $link], embedded: $this->embedded, type: $this->type, id: $this->id);
+        return new self(state: $this->state, links: [...$this->links, $link], embedded: $this->embedded, type: $this->type, id: $this->id, templates: $this->templates);
+    }
+
+    /**
+     * The resource with one more form, or with the form of that name
+     * replaced.
+     *
+     * @throws InvalidResourceException 4426 for a name out of the rules
+     */
+    public function withTemplate(string $name, Template $template): self
+    {
+        return new self(state: $this->state, links: $this->links, embedded: $this->embedded, type: $this->type, id: $this->id, templates: [...$this->templates, $name => $template]);
     }
 
     /**
@@ -90,7 +110,7 @@ final readonly class Resource
      */
     public function withEmbedded(string $rel, self|array $resources): self
     {
-        return new self(state: $this->state, links: $this->links, embedded: [...$this->embedded, $rel => $resources], type: $this->type, id: $this->id);
+        return new self(state: $this->state, links: $this->links, embedded: [...$this->embedded, $rel => $resources], type: $this->type, id: $this->id, templates: $this->templates);
     }
 
     /**

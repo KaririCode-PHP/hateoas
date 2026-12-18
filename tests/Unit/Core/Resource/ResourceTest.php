@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace KaririCode\Hateoas\Tests\Unit\Core\Resource;
 
+use KaririCode\Hateoas\Core\Form\Template;
 use KaririCode\Hateoas\Core\Link\Link;
 use KaririCode\Hateoas\Core\Resource\Resource;
 use KaririCode\Hateoas\Core\Resource\Rules;
 use KaririCode\Hateoas\Exception\InvalidEmbeddedException;
+use KaririCode\Hateoas\Exception\InvalidFormException;
 use KaririCode\Hateoas\Exception\InvalidIdentityException;
 use KaririCode\Hateoas\Exception\InvalidLinksException;
 use KaririCode\Hateoas\Exception\InvalidStateException;
@@ -19,6 +21,8 @@ use PHPUnit\Framework\TestCase;
 use stdClass;
 
 #[CoversClass(Resource::class)]
+#[UsesClass(Template::class)]
+#[UsesClass(InvalidFormException::class)]
 #[CoversClass(Rules::class)]
 #[CoversClass(InvalidEmbeddedException::class)]
 #[CoversClass(InvalidIdentityException::class)]
@@ -118,6 +122,38 @@ final class ResourceTest extends TestCase
 
         // @phpstan-ignore argument.type (the run-time check is the point)
         new Resource(embedded: $embedded);
+    }
+
+    /** @return iterable<string, array{array<array-key, mixed>}> */
+    public static function badTemplates(): iterable
+    {
+        yield 'a list' => [[new Template('POST')]];
+        yield 'a name out of the rules' => [['two words' => new Template('POST')]];
+        yield 'something else than a Template' => [['default' => 'POST']];
+    }
+
+    /** @param array<array-key, mixed> $templates */
+    #[Test]
+    #[DataProvider('badTemplates')]
+    public function formsMapNamesToTemplates(array $templates): void
+    {
+        $this->expectExceptionObject(InvalidFormException::templatesNotTemplates());
+
+        // @phpstan-ignore argument.type (the run-time check is the point)
+        new Resource(templates: $templates);
+    }
+
+    #[Test]
+    public function aFormIsAddedOrReplacedByName(): void
+    {
+        $create = new Template('POST');
+        $edit = new Template('PATCH');
+        $replace = new Template('PUT');
+        $resource = (new Resource(['a' => 1]))->withTemplate('default', $create)->withTemplate('edit', $edit);
+
+        self::assertSame(['default' => $create, 'edit' => $edit], $resource->templates);
+        self::assertSame(['default' => $replace, 'edit' => $edit], $resource->withTemplate('default', $replace)->templates);
+        self::assertSame(['default' => $create, 'edit' => $edit], $resource->withLink(new Link('self', '/a'))->withEmbedded('item', new Resource(['b' => 1]))->templates);
     }
 
     /** @return iterable<string, array{?string, ?string, InvalidIdentityException}> */
