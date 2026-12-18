@@ -1,7 +1,7 @@
-# SPEC-001 — kariricode/hateoas 3.0.0
+# SPEC-001 — kariricode/hateoas 3.1.0
 
 **Status:** Accepted
-**Date:** 2026-12-16
+**Date:** 2026-12-18
 **Specification:** KaririCode Specification 4.6.0, ARFA 1.3 level 1
 
 The normative behaviour of the package. "MUST" and "MUST NOT" are used as in
@@ -10,8 +10,9 @@ RFC 2119; each rule names the test class that checks it.
 ## 1. Scope
 
 The package models what a REST representation carries (state, typed links,
-embedded resources), expands URI templates, builds the links of a page, and
-writes the model in three formats. It follows these editions:
+embedded resources, forms), expands URI templates, builds the links of a
+page, writes the model in four formats, and reads JSON:API documents back
+into it. It follows these editions:
 
 | Document | Edition | Used for |
 |---|---|---|
@@ -20,13 +21,17 @@ writes the model in three formats. It follows these editions:
 | RFC 8187 | September 2017 | `title*` in the `Link` header |
 | RFC 3986 | January 2005 | URI references, percent-encoding |
 | draft-kelly-json-hal-11 | October 2023 | HAL (`application/hal+json`) |
-| JSON:API | 1.1 | JSON:API documents (`application/vnd.api+json`) |
+| JSON:API | 1.1 | JSON:API documents (`application/vnd.api+json`), written and read |
+| HAL-FORMS | working draft, last updated September 2025 | forms (`application/prs.hal-forms+json`) |
 
 HAL has no standard beyond the draft, an individual submission that
 expired in April 2024 without IETF standing; the package writes the shapes
-of -11. The package does not read representations, negotiate media
-types, send responses or set headers: it returns arrays for `json_encode()`
-and the text of a header value.
+of -11. HAL-FORMS is a working draft of its author, with a media type in
+the `prs.` tree; the package writes the shapes of the draft at
+github.com/rwcbook/hal-forms. The package reads JSON:API documents and no
+other format, and does not negotiate media types, send responses or set
+headers: it returns arrays for `json_encode()`, the text of a header value,
+and resources from the arrays `json_decode()` gives.
 
 ## 2. Types
 
@@ -36,14 +41,17 @@ and the text of a header value.
 | `Core\Link\UriTemplate` | `@api` | a parsed RFC 6570 template: `expand()`, `variables()` |
 | `Integration\RouteLinks` | `@api` | links to named routes of kariricode/router |
 | `Core\Link\Template\Expression`, `VarSpec`, `Operator`, `Encoder` | `@internal` | the parts of a template |
-| `Core\Resource\Resource` | `@api` | state, links, embedded resources, type and id |
+| `Core\Resource\Resource` | `@api` | state, links, embedded resources, type, id and forms |
 | `Core\Resource\ResourceCollection` | `@api` | a relation, its items, and the links and state of the list |
 | `Core\Resource\Rules` | `@internal` | the checks a resource and a collection share |
+| `Core\Form\Template`, `Property` | `@api` | a form: the request of a transition, and the fields it carries |
 | `Core\Pagination\Page`, `PageLinks` | `@api` | where a page stands; its links |
 | `Core\Render\HalRenderer`, `Curie` | `@api` | HAL, with its CURIEs |
 | `Core\Render\JsonApiRenderer` | `@api` | JSON:API 1.1 |
+| `Core\Render\HalFormsRenderer` | `@api` | HAL with its forms, HAL-FORMS |
 | `Core\Render\LinkHeader` | `@api` | the value of a `Link` header |
-| `Exception\HateoasCode`, `HateoasException`, the interfaces `InvalidLinkException`, `InvalidResourceException` and `RepresentationException`, and 17 final exceptions | `@api` | §7 |
+| `Core\Read\JsonApiReader` | `@api` | JSON:API documents as resources |
+| `Exception\HateoasCode`, `HateoasException`, the interfaces `InvalidLinkException`, `InvalidResourceException` and `RepresentationException`, and 19 final exceptions | `@api` | §7 |
 | `Enum\JsonApiObject` | `@api` | the JSON:API object of a member name, as a failure names it |
 
 Every type but the exceptions is `final readonly`; nothing holds static
@@ -72,9 +80,22 @@ state. Values are checked in their constructors (SpecConformanceTest).
 - A `type` is 1 to 128 letters, digits, `-` and `_`, starting and ending
   with a letter or digit; an `id` is 1 to 1024 characters without control
   characters, and MUST come with a type (ResourceTest).
-- `withLink()`, `withEmbedded()` and `withLinks()` return a copy; adding a
-  relation again to `withEmbedded()` replaces its resources (ResourceTest,
+- Forms MUST map names, a letter or digit followed by up to 127 of
+  `A–Z a–z 0–9 . _ ~ : -`, to `Template` (ResourceTest,
   ResourceCollectionTest).
+- `withLink()`, `withEmbedded()`, `withTemplate()` and `withLinks()` return
+  a copy that keeps what it does not change; adding a relation again to
+  `withEmbedded()` replaces its resources, and a name again to
+  `withTemplate()` its form (ResourceTest, ResourceCollectionTest).
+- A template's method MUST be an HTTP token (RFC 9110 §5.6.2); its
+  properties a list of `Property`, each name once; its target, content type
+  and title follow the rules of a link's target, `type` and `title`. A
+  property's name MUST be 1 to 256 characters of UTF-8 without control
+  characters, its prompt, placeholder, regex and value UTF-8 without control
+  characters, its type a lower-case word with `-`, such as `email` or
+  `datetime-local`; `min` MUST NOT exceed `max`, lengths are 0 or more with
+  `minLength` not above `maxLength`, `step` is above 0, and numbers are
+  finite (FormTest).
 
 ## 3. URI templates
 
@@ -126,7 +147,8 @@ its Appendix A: simple, `+`, `#`, `.`, `/`, `;`, `?` and `&`, with prefix
 ## 5. Representations
 
 The renderers return arrays meant for `json_encode()`, or a string for the
-header; they keep the order of state, links and resources as given.
+header; they keep the order of state, links, resources and forms as given.
+The reader goes the other way, from the arrays of `json_decode()` (§5.5).
 
 ### 5.1. HAL
 
@@ -184,6 +206,53 @@ JSON:API 1.0 reserved `links` and `relationships` inside attribute values;
 - A templated link MUST be refused, and so must anything but a list of
   `Link`; an empty list gives an empty value (LinkHeaderTest).
 
+### 5.4. HAL-FORMS
+
+- The document is the HAL document of §5.1, with the forms of the resource
+  or collection written in `_templates` at the root, by name, when it has
+  any; without forms the document is the HAL one (HalFormsRendererTest).
+- HAL-FORMS makes `_templates` a required member, so `mediaType()` MUST
+  give `application/prs.hal-forms+json` for a resource or collection with
+  forms and `application/hal+json` for one without (HalFormsRendererTest).
+- A template object holds `method` and `properties` (an array, even empty),
+  and `title`, `contentType` and `target` when set; a client takes
+  `application/json` for no `contentType` and the self link for no
+  `target`, as HAL-FORMS §3.2 says (HalFormsRendererTest).
+- A property object holds `name`, and each attribute that differs from its
+  default: `prompt`, `required`, `readOnly`, `regex`, `templated`, `value`,
+  `type`, `placeholder`, `min`, `max`, `minLength`, `maxLength` and `step`;
+  `false` is left out (HalFormsRendererTest).
+- A property `_templates` in the state MUST be refused, besides what §5.1
+  refuses (HalFormsRendererTest).
+
+### 5.5. Reading JSON:API
+
+- `resource()` reads primary data that is one resource object;
+  `resources()` an array of them, in order. Anything else as `data` MUST be
+  refused (JsonApiReaderTest).
+- A resource object becomes a `Resource`: its `type`, its `id` when it has
+  one (a document that creates a resource may leave it out), its
+  `attributes` as state, its `links` as `Link`, and each relationship with
+  `data` as the resources it identifies, under the relationship's name; a
+  relationship whose `data` is null or absent, and a link that is null, are
+  left out (JsonApiReaderTest).
+- An identifier of a resource object in `included` becomes that resource,
+  with its attributes and links and its own relationships as identifiers;
+  any other identifier becomes a resource with its type and id alone. So
+  the result is a tree even when the document's graph has cycles
+  (JsonApiReaderTest).
+- A link is a URI, or an object with `href` and, as `Link` takes them,
+  `type`, `title` and `hreflang` (JsonApiReaderTest).
+- A `type` that is no string, an `id` that is neither a string nor absent,
+  `attributes` or `relationships` that are no object, an attribute named
+  `type`, `id`, `relationships` or `links`, an identifier without a string
+  `type` and `id`, a relationship or link name that is no link relation,
+  and a value the rules of `Resource` and `Link` refuse MUST be refused with
+  HA_4445, a Protocol failure (JsonApiReaderTest).
+- `meta`, `lid`, the `jsonapi` object and the members of a link object
+  besides those above are ignored, as JSON:API lets a reader ignore what it
+  does not understand (JsonApiReaderTest).
+
 ## 6. Known limits
 
 - **Empty HAL resources.** `json_encode([])` writes `[]`, not `{}`, so a
@@ -207,6 +276,19 @@ JSON:API 1.0 reserved `links` and `relationships` inside attribute values;
   links built with `Link`.
 - **CURIEs** are the renderer's, written at the top; a resource cannot
   declare its own.
+- **HAL-FORMS** forms are written at the root, where HAL-FORMS places
+  `_templates`: the forms of embedded resources and of a collection's
+  items are not written. A property has no `options` (the values to pick
+  from, inline or by link), `cols` or `rows`; the media type is the
+  provisional `application/prs.hal-forms+json` of the draft.
+- **Reading JSON:API.** Relationship names follow the rules of a link
+  relation, as when they are written: a camel-case name such as
+  `lineItems`, which JSON:API allows, is refused. An attribute named by
+  digits alone is refused too: `json_decode()` turns it into an integer
+  key, and a resource names its state with texts. Attribute values keep
+  the shape `json_decode()` gives them, so an empty object reads as an
+  empty array. Resources in `included` are matched by type and id, not by
+  `lid`, one level deep.
 
 ## 7. Errors
 
@@ -217,7 +299,8 @@ kariricode/exception registers them; see the table in the README,
 final class, built only by its named constructors, one per rule, which take
 no text. Every failure is `Configuration`, a mistake of the code that builds
 the response, but HA_4425, a query of the request that page links cannot
-carry, which is `Validation`. A message names the rule and, for a template,
+carry, which is `Validation`, and HA_4445, a JSON:API document that does not
+read, which is `Protocol`: a server answers it with 400. A message names the rule and, for a template,
 the offset; it never repeats a value it was given: a variable name is
 repeated only after the template grammar has accepted it, and what varies is
 typed data on the failure (NamedConstructorsTest, ExceptionShapeTest,

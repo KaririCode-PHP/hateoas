@@ -71,3 +71,13 @@ record become 17, and `InvalidLinkException`, `InvalidResourceException` and
 except the query of a request that page links cannot carry, which takes the
 new code HA_4425 `InvalidPageQuery`, a `Validation` failure (4420–4439 keeps
 its area: a resource, a collection or a page).
+
+## Amendment — 3.1.0 (2026-12-18)
+
+Two codes join the layout, each in the area it belongs to:
+HA_4426 `InvalidForm`, a form built wrong, `Configuration`, in 4420–4439
+with the resource that carries it (ADR-008); and HA_4445
+`MalformedDocument`, a JSON:API document that does not read, the package's
+first `Protocol` failure, which an API answers with 400, in 4440–4469 with
+what a representation can or cannot carry (ADR-009). The final exceptions
+become 19.

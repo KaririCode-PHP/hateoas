@@ -4,6 +4,45 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [3.1.0] — 2026-12-18
+
+Forms, written as HAL-FORMS, and JSON:API documents read back into
+resources (ADR-008, ADR-009). Nothing of 3.0 changes: the new constructor
+parameters are the last and optional.
+
+### Added
+
+- `Core\Form\Template` and `Core\Form\Property`: a form, with its HTTP
+  method, target, content type, title and the properties a client fills in
+  (the core attributes of HAL-FORMS and `type`, `placeholder`, `min`,
+  `max`, `minLength`, `maxLength`, `step`), checked when built.
+- `Resource` and `ResourceCollection` take their forms by name, as a new
+  last parameter `templates`; `Resource::withTemplate()` adds or replaces
+  one. `withLink()`, `withEmbedded()` and `withLinks()` keep them.
+- `Core\Render\HalFormsRenderer` writes the HAL document with the forms in
+  `_templates` (`application/prs.hal-forms+json`), and `mediaType()` gives
+  `application/hal+json` for a resource without forms, since HAL-FORMS
+  requires `_templates`.
+- `Core\Read\JsonApiReader` reads a JSON:API 1.1 document, as
+  `json_decode()` gives it, into resources: `resource()` and `resources()`;
+  attributes become the state, links `Link`, relationships embedded
+  resources, those of `included` with their attributes and links, one
+  level deep.
+- HA_4426 `InvalidForm` (`InvalidFormException`, Configuration) for a form
+  built wrong, and HA_4445 `MalformedDocument`
+  (`MalformedDocumentException`, Protocol, answered with 400) for a
+  JSON:API document that does not read: the package's first `Protocol`
+  failure. `InvalidMemberNameException::reservedByHalForms()` refuses a
+  state that names `_templates`.
+
+### Changed
+
+- The constructors of `Resource` and `ResourceCollection` check forms only
+  when there are any; the instruction lanes stay within 0.3% of 3.0.0 on
+  PHP 8.4.29 (hateoas-hal 499,464,146 against 498,169,096 with opcache).
+
 ## [3.0.0] — 2026-12-18
 
 Each failure is a final class of its own, the mistakes of the code that
@@ -113,5 +152,8 @@ design.
 - `Exception\HateoasCode` and four exceptions on the family bases of
   kariricode/exception, block 4400–4499 under the prefix HA.
 
+[Unreleased]: https://github.com/KaririCode-PHP/hateoas/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/KaririCode-PHP/hateoas/compare/v3.0.0...v3.1.0
+[3.0.0]: https://github.com/KaririCode-PHP/hateoas/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/KaririCode-PHP/hateoas/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/KaririCode-PHP/hateoas/releases/tag/v1.0.0

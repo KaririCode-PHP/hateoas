@@ -1,6 +1,6 @@
 {
     "name": "kariricode/hateoas",
-    "description": "Hypermedia for REST APIs on KaririCode: links with RFC 6570 URI templates, resources and collections, and page links, rendered as HAL, as JSON:API documents or as an RFC 8288 Link header, from values that cannot be built wrong.",
+    "description": "Hypermedia for REST APIs on KaririCode: links with RFC 6570 URI templates, resources, collections and forms, and page links, rendered as HAL, HAL-FORMS, JSON:API documents or an RFC 8288 Link header, from values that cannot be built wrong; JSON:API documents read back into resources.",
     "type": "library",
     "license": "MIT",
     "keywords": [
@@ -8,6 +8,7 @@
         "hateoas",
         "hypermedia",
         "hal",
+        "hal-forms",
         "json-api",
         "rfc6570",
         "uri-template",
