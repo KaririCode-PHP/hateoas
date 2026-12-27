@@ -3,19 +3,19 @@
     "php_version": "8.4.28",
     "lanes": {
         "hateoas-hal/jit": {
-            "instructions": 413453650,
+            "instructions": 417946329,
             "ratio": null
         },
         "hateoas-hal/opcache": {
-            "instructions": 498193432,
+            "instructions": 506478970,
             "ratio": null
         },
         "hateoas-jsonapi/jit": {
-            "instructions": 291950758,
+            "instructions": 294791049,
             "ratio": null
         },
         "hateoas-jsonapi/opcache": {
-            "instructions": 349319478,
+            "instructions": 355054449,
             "ratio": null
         }
     }

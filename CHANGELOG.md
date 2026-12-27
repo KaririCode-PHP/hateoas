@@ -13,6 +13,13 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   external rule. CI PHAR pins and the tool lock are updated; the analysis
   scope and complexity limits are unchanged.
 
+- Refresh the instruction baseline exclusively from unchanged main
+  `6bfb5eb5c1a44b4da403ca838d1341d926584797` using the governed
+  DevKit command, PHP 8.4.28 and Valgrind 3.24.0. Same-path A/B
+  measurements are identical for all four lanes; the original baseline
+  no longer reproduces within 1% on this build. The workload, modes,
+  runtime lock and tolerance are unchanged.
+
 ## [3.1.0] — 2026-12-18
 
 Forms, written as HAL-FORMS, and JSON:API documents read back into
