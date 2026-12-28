@@ -20,6 +20,7 @@ use KaririCode\Hateoas\Core\Resource\ResourceCollection;
 use KaririCode\Hateoas\Core\Resource\Rules;
 use KaririCode\Hateoas\Exception\InvalidMemberNameException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -106,6 +107,7 @@ final class HalFormsRendererTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aStateThatNamesTemplatesIsRefused(): void
     {
         $this->expectExceptionObject(InvalidMemberNameException::reservedByHalForms('_templates'));

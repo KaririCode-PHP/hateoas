@@ -22,6 +22,7 @@ use KaririCode\Hateoas\Exception\InvalidStateException;
 use KaririCode\Hateoas\Exception\MalformedDocumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -192,6 +193,7 @@ final class JsonApiReaderTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('malformedResource')]
     public function aDocumentOutOfTheRulesIsMalformed(string $document, MalformedDocumentException $expected): void
     {
@@ -210,6 +212,7 @@ final class JsonApiReaderTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('malformedResources')]
     public function aCollectionDocumentOutOfTheRulesIsMalformed(string $document, MalformedDocumentException $expected): void
     {

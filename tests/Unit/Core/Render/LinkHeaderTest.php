@@ -15,6 +15,7 @@ use KaririCode\Hateoas\Exception\InvalidLinksException;
 use KaririCode\Hateoas\Exception\UnrenderableLinkException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -65,6 +66,7 @@ final class LinkHeaderTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aTemplatedLinkIsRefused(): void
     {
         $this->expectExceptionObject(UnrenderableLinkException::templateInLinkHeader());
@@ -81,6 +83,7 @@ final class LinkHeaderTest extends TestCase
 
     /** @param array<array-key, mixed> $links */
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('notLinks')]
     public function somethingElseThanAListOfLinkIsRefused(array $links): void
     {

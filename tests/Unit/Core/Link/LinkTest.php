@@ -16,6 +16,7 @@ use KaririCode\Hateoas\Exception\InvalidLinkException;
 use KaririCode\Hateoas\Exception\InvalidRelationException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -83,6 +84,7 @@ final class LinkTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('badRelations')]
     public function aRelationOutOfTheRulesIsRefused(string $rel): void
     {
@@ -123,6 +125,7 @@ final class LinkTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('badTargets')]
     public function aTargetOutOfTheRulesIsRefused(string $href): void
     {
@@ -142,6 +145,7 @@ final class LinkTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('activeTargets')]
     public function aTargetOfASchemeAClientWouldRunIsRefused(string $href, bool $templated): void
     {
@@ -151,6 +155,7 @@ final class LinkTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function anExpansionIntoASchemeAClientWouldRunIsRefused(): void
     {
         $this->expectExceptionObject(InvalidHrefException::activeScheme());
@@ -177,6 +182,7 @@ final class LinkTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aTemplatedTargetMustParseAndNotBeEmpty(): void
     {
         try {
@@ -212,6 +218,7 @@ final class LinkTest extends TestCase
 
     /** @param array<string, string> $attributes */
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('badAttributes')]
     public function anAttributeOutOfTheRulesIsRefused(array $attributes, string $message): void
     {
@@ -263,6 +270,7 @@ final class LinkTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function anExpansionThatIsNoTargetIsRefused(): void
     {
         $this->expectExceptionObject(InvalidHrefException::notAUriReference());

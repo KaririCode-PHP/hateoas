@@ -19,6 +19,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   measurements are identical for all four lanes; the original baseline
   no longer reproduces within 1% on this build. The workload, modes,
   runtime lock and tolerance are unchanged.
+- The tests that expect a refusal are grouped as `fail-closed`, and
+  `composer security` runs them.
 
 ### Documentation
 

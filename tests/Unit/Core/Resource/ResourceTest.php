@@ -15,6 +15,7 @@ use KaririCode\Hateoas\Exception\InvalidLinksException;
 use KaririCode\Hateoas\Exception\InvalidStateException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -69,6 +70,7 @@ final class ResourceTest extends TestCase
 
     /** @param array<array-key, mixed> $state */
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('badStates')]
     public function stateJsonCannotEncodeAsItIsIsRefused(array $state, InvalidStateException $expected): void
     {
