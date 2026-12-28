@@ -20,6 +20,11 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   no longer reproduces within 1% on this build. The workload, modes,
   runtime lock and tolerance are unchanged.
 
+### Documentation
+
+- The README opens with what the library is for, its use cases and its
+  feature families (Specification 4.11.0 §17.2, E-101).
+
 ## [3.1.0] — 2026-12-18
 
 Forms, written as HAL-FORMS, and JSON:API documents read back into

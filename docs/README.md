@@ -22,7 +22,8 @@ Where each decision about `kariricode/hateoas` 3.1.0 is written down, and how to
        ├─ HalFormsRenderer ────▶ the same, with _templates, application/prs.hal-forms+json
        ├─ JsonApiRenderer ─────▶ array for json_encode, application/vnd.api+json
        └─ LinkHeader ──────────▶ the value of a Link header
-   what a format cannot carry is refused, never dropped               ADR-003
+   a link or a name a format cannot carry is refused                  ADR-003
+   left out: forms outside HAL-FORMS, HAL link attributes outside HAL
    JsonApiReader: a json_decode'd JSON:API document ─▶ Resource       ADR-009
    errors → HateoasException: one final class per code, [HA_44xx]     ADR-006
 ```
