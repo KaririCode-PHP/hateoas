@@ -74,11 +74,11 @@ final readonly class Page
         return $this->total === null ? null : max(1, intdiv($this->total, $this->size) + ($this->total % $this->size === 0 ? 0 : 1));
     }
 
-    /** The page after this one; null on the last. */
+    /** The page after this one; null on the last, and when no int can number it. */
     public function next(): ?int
     {
         $last = $this->last();
-        $more = $last === null ? $this->more === true : $this->number < $last;
+        $more = $last === null ? $this->more === true && $this->number < PHP_INT_MAX : $this->number < $last;
 
         return $more ? $this->number + 1 : null;
     }
