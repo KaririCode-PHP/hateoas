@@ -37,12 +37,12 @@ what it lands in. It defends these things:
 
 | Threat | Defence |
 |---|---|
-| A value that changes a URI: `?status=paid&admin=1` as a search term, `../` in a path | template expansion encodes every value for its operator by RFC 6570, and page links encode the query by RFC 3986 (SPEC-001 §3, §4) |
+| A value that changes a URI: `?status=paid&admin=1` as a search term, `../` in a path | template expansion encodes the reserved characters of a value, except for `{+x}` and `{#x}`, which keep them by RFC 6570, so the handler gives those two no value from a request; page links encode the query by RFC 3986 (SPEC-001 §3, §4) |
 | A target a client would run: `javascript:`, `vbscript:`, `data:` | refused in any letter case, in a target, a template, an expansion, a `profile` or a `deprecation` (HA_4400, HA_4402) |
 | Header injection through a link: a line break, a quote or `>` in a target, a title or a type | targets and attributes hold no control character, quote or `<>`; header parameters are quoted with `"` and `\` escaped, non-ASCII targets percent-encoded and non-ASCII titles written by RFC 8187 (SPEC-001 §5.3) |
 | A template that hides an expression in a literal, or a value that is not text | the grammar is checked when the template is parsed, with the offset of the mistake; values are texts, integers, finite numbers, lists and maps (HA_4403, HA_4404) |
 | JSON built by hand, or values JSON cannot encode as they are | the renderers return arrays for `json_encode()`; state holds only JSON values, valid UTF-8, at most 64 levels deep (HA_4420) |
-| A response that differs from what the handler built | what a format cannot carry is refused, never dropped (ADR-003) |
+| A response that differs from what the handler built | a template, a name or a repeated relation that a format cannot carry is refused (ADR-003); left out without an error are forms outside HAL-FORMS and, in JSON:API and the `Link` header, a link's `name`, `profile` and `deprecation` |
 | A JSON:API document a client sends that is malformed or hostile: members of the wrong type, an attribute named `id`, linkage that is no identifier, a `javascript:` link | `JsonApiReader` checks every member it reads and builds only `Resource` and `Link`, whose rules apply; anything else is refused with HA_4445, a `Protocol` failure answered with 400 (SPEC-001 §5.5) |
 | A compound document whose relationships form a cycle | included resources are resolved one level deep, so reading ends whatever the graph (SPEC-001 §5.5) |
 | Input in logs through an exception | messages name the rule and never repeat a value (E-047) |
@@ -68,7 +68,7 @@ and V2.
 | Requirement | Level | What the package does | Left to the application | Evidence |
 |---|---|---|---|---|
 | V1.2.1 output encoding for an HTTP response is relevant for the context, such as HTTP header fields | 1 | the `Link` header value is quoted and escaped, targets beyond ASCII percent-encoded, titles beyond ASCII by RFC 8187; no link holds a control character | write the value as the header, with the HTTP layer | `LinkHeaderTest`, `LinkTest::aTargetOutOfTheRulesIsRefused` |
-| V1.2.2 untrusted data in a URL built dynamically is encoded for its context, and only safe protocols are allowed | 1 | values are encoded by RFC 6570 in templates and by RFC 3986 in page links; `javascript:`, `vbscript:` and `data:` targets are refused | build links with templates or `PageLinks` rather than by concatenation | `UriTemplateTest`, `PageLinksTest`, `LinkTest::aTargetOfASchemeAClientWouldRunIsRefused` |
+| V1.2.2 untrusted data in a URL built dynamically is encoded for its context, and only safe protocols are allowed | 1 | values are encoded by RFC 6570 in templates and by RFC 3986 in page links; `javascript:`, `vbscript:` and `data:` targets are refused | build links with templates or `PageLinks` rather than by concatenation, with no value from a request in `{+x}` or `{#x}` | `UriTemplateTest`, `PageLinksTest`, `LinkTest::aTargetOfASchemeAClientWouldRunIsRefused` |
 | V1.2.3 output encoding or escaping is used when building JSON | 1 | the renderers build arrays, never JSON text; the state holds only values JSON can encode as they are | encode with `json_encode()` and `JSON_THROW_ON_ERROR` | `ResourceTest`, `HalRendererTest`, `HalFormsRendererTest`, `JsonApiRendererTest` |
 | V2.2.1 input is validated against an expected structure and logical limits | 1 | `JsonApiReader` reads a JSON:API document by its structure: one resource object or an array of them, typed members, resource identifiers, links that are `Link`; what breaks it is refused with HA_4445 | decode with `json_decode()`, a depth limit and `JSON_THROW_ON_ERROR`; check the attributes against the rules of the domain | `JsonApiReaderTest` |
 

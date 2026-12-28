@@ -19,7 +19,8 @@ use KaririCode\Hateoas\Exception\UnrenderableLinkException;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * Writes a top-level document: `data` is the resource object, or the list
+ * Serves a resource or a collection to JSON:API clients. It writes a
+ * top-level document: `data` is the resource object, or the list
  * of a collection's items; every embedded resource becomes a relationship
  * of its holder, by resource identifier, and a resource object in
  * `included`, once per type and id; a collection's links become the
@@ -32,7 +33,9 @@ use KaririCode\Hateoas\Exception\UnrenderableLinkException;
  * template. HAL-only attributes of a link (`name`, `profile`,
  * `deprecation`) are left out.
  *
- * Preconditions: none.
+ * Preconditions: every resource, embedded ones included, has a type and an
+ * id (4441); names follow JSON:API (4442); links hold no template and one
+ * link per relation (4440). Forms are left out without an error.
  *
  * Thread-safety: immutable.
  *

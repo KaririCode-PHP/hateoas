@@ -18,6 +18,7 @@ use KaririCode\Hateoas\Exception\UnrenderableResourceException;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
+ * Gives clients of `application/hal+json` a resource they can navigate.
  * Writes the state as properties, the links in `_links` keyed by relation
  * (one link as an object, several as an array, in order), and the
  * embedded resources in `_embedded` (one as an object, a list as an
@@ -27,7 +28,9 @@ use KaririCode\Hateoas\Exception\UnrenderableResourceException;
  * write is refused, since HAL needs an object and an empty PHP array
  * encodes as `[]`.
  *
- * Preconditions: none.
+ * Preconditions: the state names no `_links` or `_embedded` (4442), and no
+ * link has the relation `curies` (4440). Forms are left out without an
+ * error; HalFormsRenderer writes them.
  *
  * Thread-safety: immutable.
  *

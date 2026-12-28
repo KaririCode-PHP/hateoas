@@ -23,7 +23,10 @@ use KaririCode\Hateoas\Exception\InvalidTemplateException;
  * test of the uritemplate-test suite passes, the negative ones refused
  * (SPEC-001 §3).
  *
- * Preconditions: the template is UTF-8.
+ * Preconditions: the template is UTF-8. `{+x}` and `{#x}` keep reserved
+ * characters such as `/`, `?` and `&`, so a value from a request goes in
+ * another operator. expand() returns a text: Link::expand() also refuses a
+ * `javascript:` target.
  *
  * Thread-safety: immutable.
  *

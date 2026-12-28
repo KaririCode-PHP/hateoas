@@ -90,7 +90,7 @@ codes, ETags and patches.
   scheme is refused ([Links and URI templates](#links-and-uri-templates),
   [ADR-002](docs/adr/ADR-002-links-are-checked-when-built.md)).
 - **URI templates.** Every operator of RFC 6570, levels 1 to 4, with
-  prefixes and explosion; the values are encoded for their place in the URI
+  prefixes and explosion; the values are encoded as each operator asks
   ([Links and URI templates](#links-and-uri-templates)).
 - **Resources and collections.** Immutable values with data, links, embedded
   resources, forms and an optional type and id
@@ -219,7 +219,9 @@ echo $find->expand(['status' => 'paid'])->href, "\n";
 Values are UTF-8 texts, integers, finite numbers, or lists and maps of
 them; `null` is undefined and skipped. Every operator of RFC 6570 is there:
 `{x}`, `{+x}`, `{#x}`, `{.x}`, `{/x}`, `{;x}`, `{?x}` and `{&x}`, with
-prefixes (`{x:3}`) and explosion (`{x*}`).
+prefixes (`{x:3}`) and explosion (`{x*}`). `{+x}` and `{#x}` keep reserved
+characters such as `/`, `?` and `&`, so use them only for values the
+application controls.
 
 ## Resources and collections
 
@@ -467,7 +469,7 @@ router's own exception.
 - JSON:API: relationships carry their data only (no relationship links or
   meta), a link relation must also be a member name (a CURIE or a URI is
   refused), and HAL's `name`, `profile` and `deprecation` are left out.
-  `@`-members are not written: a processor ignores them. JSON:API error
+  An `@`-member in the state is refused (HA_4442). JSON:API error
   documents are not written or read.
 - An `id` or `type` in the state must hold the identity of the resource
   when it is rendered as JSON:API; it is set aside from the attributes.
@@ -697,11 +699,13 @@ documentation, its links and their anchors.
 ## Security
 
 A link often carries values that came from a request: a search term, a
-filter, an identifier. Template expansion and page links encode every value
-for its place in the URI, targets of the `javascript:`, `vbscript:` and
-`data:` schemes are refused, and the `Link` header quotes and encodes what
-it writes, so no value can change the structure of a URI or a header (ASVS
-5.0 V1.2.1, V1.2.2). The renderers build arrays for `json_encode()`, never
+filter, an identifier. Page links, and every template operator but `{+x}` and
+`{#x}`, encode the reserved characters of a value, so a text cannot add a path
+segment, a parameter or a fragment. Those two operators keep such characters,
+as RFC 6570 defines them: give them no value from a request. Links with a
+target of the `javascript:`, `vbscript:` and `data:` schemes are refused, and
+the `Link` header quotes and encodes what it writes, so no value can change
+the structure of the header (ASVS 5.0 V1.2.1, V1.2.2). The renderers build arrays for `json_encode()`, never
 JSON text by hand (V1.2.3). See [SECURITY.md](SECURITY.md) for the threat
 model.
 
