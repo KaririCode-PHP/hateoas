@@ -71,3 +71,11 @@ Open, not scored (E-006):
 | Item | Owner |
 |---|---|
 | Signed tag for the release (§32.2) | author |
+
+## Dependency verification on 2026-12-28
+
+PHP 8.4.28 and DevKit 1.14.2. The project lock retains Exception 2.x.
+The locked suite passed 683 tests.
+Composer could not resolve Exception 3.0.0 with Contract 2.17.3. Router 6.0.0–6.0.2 requires Exception ^2.0 in the development graph.
+
+This check does not establish release admission or change the declared conformance level.
