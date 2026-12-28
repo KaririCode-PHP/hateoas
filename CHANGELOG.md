@@ -6,21 +6,27 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- `JsonApiReader` builds each resource of `included` once and shares it, however
+  many relationships name it, so the work grows with the size of the document. In
+  3.1.0 a small document could use up the time or the memory of a request: update
+  if you read documents from clients.
+
+### Fixed
+
+- `Page::next()` is null after page `PHP_INT_MAX` of a store that does not count;
+  it ended in a `TypeError`.
+
 ### Changed
 
-- Adopt the admitted KaririCode DevKit 1.14.2 and its first-party cognitive
-  complexity checks (Specification 4.10.3, E-099), replacing the abandoned
-  external rule. CI PHAR pins and the tool lock are updated; the analysis
-  scope and complexity limits are unchanged.
-
-- Refresh the instruction baseline exclusively from unchanged main
-  `6bfb5eb5c1a44b4da403ca838d1341d926584797` using the governed
-  DevKit command, PHP 8.4.28 and Valgrind 3.24.0. Same-path A/B
-  measurements are identical for all four lanes; the original baseline
-  no longer reproduces within 1% on this build. The workload, modes,
-  runtime lock and tolerance are unchanged.
 - The tests that expect a refusal are grouped as `fail-closed`, and
   `composer security` runs them.
+- Development only: CI runs KaririCode DevKit 1.14.2 with its own rule for
+  cognitive complexity (Specification 4.10.3, E-099); the limits stay as they
+  were.
+- Development only: the instruction baseline is measured again with PHP 8.4.28
+  and Valgrind 3.24.0; the workload and the tolerance of 1% stay as they were.
 
 ### Documentation
 
@@ -28,6 +34,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `name`, `profile` and `deprecation` of a link.
 - The README opens with what the library is for, its use cases and its
   feature families (Specification 4.11.0 §17.2, E-101).
+- *Limits* in the README names what 3.1.0 has too: values that encoding leaves as
+  they are in a path (`.`, `..` and an empty one), the path of `PageLinks`, and
+  what `JsonApiReader` leaves to the application.
 
 ## [3.1.0] — 2026-12-18
 

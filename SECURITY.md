@@ -32,19 +32,19 @@ issue.
 The handler builds a representation, and some of what it holds comes from
 the request: an identifier in a path, a search term in a template, the
 filters a page link carries forward. The package writes URIs, JSON values
-and a header value from them, so that no value changes the structure of
-what it lands in. It defends these things:
+and a header value from them, and encodes each value for the place it
+lands in. It defends these things:
 
 | Threat | Defence |
 |---|---|
-| A value that changes a URI: `?status=paid&admin=1` as a search term, `../` in a path | template expansion encodes the reserved characters of a value, except for `{+x}` and `{#x}`, which keep them by RFC 6570, so the handler gives those two no value from a request; page links encode the query by RFC 3986 (SPEC-001 §3, §4) |
-| A target a client would run: `javascript:`, `vbscript:`, `data:` | refused in any letter case, in a target, a template, an expansion, a `profile` or a `deprecation` (HA_4400, HA_4402) |
-| Header injection through a link: a line break, a quote or `>` in a target, a title or a type | targets and attributes hold no control character, quote or `<>`; header parameters are quoted with `"` and `\` escaped, non-ASCII targets percent-encoded and non-ASCII titles written by RFC 8187 (SPEC-001 §5.3) |
+| A value that changes a URI: `?status=paid&admin=1` as a search term, `../` in a path | template expansion encodes the reserved characters of a value, except for `{+x}` and `{#x}`, which keep them by RFC 6570, so the handler gives those two no value from a request; page links encode the query by RFC 3986 (SPEC-001 §3, §4). `.`, `..` and an empty value stay as they are, so the handler refuses them in a path (SPEC-001 §6) |
+| A target a client would run: `javascript:`, `vbscript:`, `data:` | refused in any letter case, in a target, a template, an expansion, a `profile` or a `deprecation` (HA_4400, HA_4402); the `href` of a CURIE, which the configuration sets, is not checked |
+| Header injection through a link: a line break, a quote or `>` in a target, a title or a type | targets hold no ASCII control character, quote or `<>`, and attributes no ASCII control character; header parameters are quoted with `"` and `\` escaped, non-ASCII targets percent-encoded and non-ASCII titles written by RFC 8187 (SPEC-001 §5.3) |
 | A template that hides an expression in a literal, or a value that is not text | the grammar is checked when the template is parsed, with the offset of the mistake; values are texts, integers, finite numbers, lists and maps (HA_4403, HA_4404) |
 | JSON built by hand, or values JSON cannot encode as they are | the renderers return arrays for `json_encode()`; state holds only JSON values, valid UTF-8, at most 64 levels deep (HA_4420) |
 | A response that differs from what the handler built | a template, a name or a repeated relation that a format cannot carry is refused (ADR-003); left out without an error are forms outside HAL-FORMS, the forms of embedded resources and items, and, in JSON:API and the `Link` header, a link's `name`, `profile` and `deprecation` |
 | A JSON:API document a client sends that is malformed or hostile: members of the wrong type, an attribute named `id`, linkage that is no identifier, a `javascript:` link | `JsonApiReader` checks every member it reads and builds only `Resource` and `Link`, whose rules apply; anything else is refused with HA_4445, a `Protocol` failure answered with 400 (SPEC-001 §5.5) |
-| A compound document whose relationships form a cycle | included resources are resolved one level deep, so reading ends whatever the graph (SPEC-001 §5.5) |
+| A compound document whose relationships form a cycle, or name one resource many times | included resources are resolved one level deep and each is built once, so the work grows with the size of the document, whatever its graph (SPEC-001 §5.5); the application limits that size |
 | Input in logs through an exception | messages name the rule and never repeat a value (E-047) |
 
 Out of scope, by design:
@@ -67,10 +67,10 @@ and V2.
 
 | Requirement | Level | What the package does | Left to the application | Evidence |
 |---|---|---|---|---|
-| V1.2.1 output encoding for an HTTP response is relevant for the context, such as HTTP header fields | 1 | the `Link` header value is quoted and escaped, targets beyond ASCII percent-encoded, titles beyond ASCII by RFC 8187; no link holds a control character | write the value as the header, with the HTTP layer | `LinkHeaderTest`, `LinkTest::aTargetOutOfTheRulesIsRefused` |
-| V1.2.2 untrusted data in a URL built dynamically is encoded for its context, and only safe protocols are allowed | 1 | values are encoded by RFC 6570 in templates and by RFC 3986 in page links; `javascript:`, `vbscript:` and `data:` targets are refused | build links with templates or `PageLinks` rather than by concatenation, with no value from a request in `{+x}` or `{#x}` | `UriTemplateTest`, `PageLinksTest`, `LinkTest::aTargetOfASchemeAClientWouldRunIsRefused` |
+| V1.2.1 output encoding for an HTTP response is relevant for the context, such as HTTP header fields | 1 | the `Link` header value is quoted and escaped, targets beyond ASCII percent-encoded, titles beyond ASCII by RFC 8187; no link holds an ASCII control character | write the value as the header, with the HTTP layer | `LinkHeaderTest`, `LinkTest::aTargetOutOfTheRulesIsRefused` |
+| V1.2.2 untrusted data in a URL built dynamically is encoded for its context, and only safe protocols are allowed | 1 | values are encoded by RFC 6570 in templates and by RFC 3986 in page links; `javascript:`, `vbscript:` and `data:` targets are refused | build links with templates or `PageLinks` rather than by concatenation, with no value from a request in `{+x}` or `{#x}`, and refuse `.`, `..` and an empty value in a path | `UriTemplateTest`, `PageLinksTest`, `LinkTest::aTargetOfASchemeAClientWouldRunIsRefused` |
 | V1.2.3 output encoding or escaping is used when building JSON | 1 | the renderers build arrays, never JSON text; the state holds only values JSON can encode as they are | encode with `json_encode()` and `JSON_THROW_ON_ERROR` | `ResourceTest`, `HalRendererTest`, `HalFormsRendererTest`, `JsonApiRendererTest` |
-| V2.2.1 input is validated against an expected structure and logical limits | 1 | `JsonApiReader` reads a JSON:API document by its structure: one resource object or an array of them, typed members, resource identifiers, links that are `Link`; what breaks it is refused with HA_4445 | decode with `json_decode()`, a depth limit and `JSON_THROW_ON_ERROR`; check the attributes against the rules of the domain | `JsonApiReaderTest` |
+| V2.2.1 input is validated against an expected structure and logical limits | 1 | `JsonApiReader` reads a JSON:API document by its structure: one resource object or an array of them, typed members, resource identifiers, links that are `Link`; what breaks it is refused with HA_4445 | limit the size of the content; decode with `json_decode()`, a depth limit and `JSON_THROW_ON_ERROR`; check the attributes against the rules of the domain | `JsonApiReaderTest` |
 
 ## Supply chain
 
@@ -78,7 +78,7 @@ and V2.
   code table, which needs `kariricode/contract`; and `ext-mbstring`.
 - `composer.lock` is committed. `composer security` validates the manifest,
   audits the runtime lock and the toolchain lock (`.kcode/composer.lock`)
-  for advisories, and scans the tree for secrets.
+  for advisories, scans the tree for secrets and runs the fail-closed tests.
 - `composer sbom` writes a CycloneDX document; CI keeps it as a build
   artifact.
 - The uritemplate-test suite in `tests/Fixture/UriTemplate` is data, read

@@ -241,6 +241,9 @@ JSON:API 1.0 reserved `links` and `relationships` inside attribute values;
   any other identifier becomes a resource with its type and id alone. So
   the result is a tree even when the document's graph has cycles
   (JsonApiReaderTest).
+- Each resource object in `included` MUST be built once and shared by the
+  identifiers that name it, so the work grows with the size of the document
+  (JsonApiReaderTest).
 - A link is a URI, or an object with `href` and, as `Link` takes them,
   `type`, `title` and `hreflang` (JsonApiReaderTest).
 - A `type` that is no string, an `id` that is neither a string nor absent,
@@ -273,7 +276,14 @@ JSON:API 1.0 reserved `links` and `relationships` inside attribute values;
 - **The Link header** writes `rel`, `type`, `hreflang` and `title`; not
   `anchor`, `media`, `rev` or extension parameters. One relation per link.
 - **Pages** are offset pages, by number and size; a cursor page is a set of
-  links built with `Link`.
+  links built with `Link`. The path may start with `//`, which names a host.
+- **Values in a path.** RFC 6570 encodes neither `.` nor an empty value. A
+  client resolves a segment `.` or `..`, and an empty value at the start of a
+  path leaves `//`, so the next value is read as a host. The handler refuses
+  these values.
+- **Control characters** in this document are the ASCII ones, U+0000 to U+001F
+  and U+007F. U+0080 to U+009F are accepted, and a relation beyond ASCII goes
+  into the `Link` header as it is.
 - **CURIEs** are the renderer's, written at the top; a resource cannot
   declare its own.
 - **HAL-FORMS** forms are written at the root, where HAL-FORMS places
@@ -288,7 +298,9 @@ JSON:API 1.0 reserved `links` and `relationships` inside attribute values;
   key, and a resource names its state with texts. Attribute values keep
   the shape `json_decode()` gives them, so an empty object reads as an
   empty array. Resources in `included` are matched by type and id, not by
-  `lid`, one level deep.
+  `lid`, one level deep; the last one counts when two have the same type and
+  id, and one that no identifier names is not checked. The size of a document
+  has no limit here.
 
 ## 7. Errors
 

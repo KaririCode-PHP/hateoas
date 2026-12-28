@@ -193,7 +193,7 @@ It prints this document (`json_encode()` puts each member on its own line):
 A relation is a registered name in lowercase (`self`, `next`,
 `edit-form`) or an extension: a URI (`https://rels.acme.example/refund`)
 or, for HAL, a CURIE (`acme:refund`). A target is a URI reference, with no
-whitespace, control character, quote, brace or `<>\^`|`, and never of the
+whitespace, ASCII control character, quote, brace or `<>\^`|`, and never of the
 `javascript:`, `vbscript:` or `data:` scheme. `type`, `title`, `hreflang`,
 `name`, `profile` and `deprecation` are checked too. A templated link keeps
 its template and expands into a plain link with the same attributes:
@@ -480,6 +480,13 @@ router's own exception.
   link to another host is allowed. A link to an action tells the client that
   the action exists, so the handler decides which links to add
   ([SECURITY.md](SECURITY.md)).
+- Encoding does not make every value safe in a path. `.` and `..` stay as they
+  are, and a client resolves them: `/users/{id}/orders` with `..` leads to
+  `/orders`, in a template and in a named route. An empty value at the start of
+  a path makes the next one a host: `/{tenant}/{slug}` gives `//slug`. Refuse
+  these values before you build the link. Give `PageLinks` the path of your
+  route, not the path of the request, which can start with `//`
+  ([ADR-002](docs/adr/ADR-002-links-are-checked-when-built.md)).
 - `PageLinks` writes offset pages (number and size); cursor pages are
   links you build with `Link`.
 - HAL-FORMS: only the forms of the top resource or collection are written,
@@ -489,7 +496,11 @@ router's own exception.
   when it is written (a camel-case name such as `lineItems` is refused), and
   an attribute named by digits alone is refused, since `json_decode()` turns
   it into an integer key. Included resources are matched by type and id,
-  one level deep; an empty object reads as an empty array.
+  one level deep; when two have the same type and id the last one counts, and
+  one that no relationship names is not checked. An empty object reads as an
+  empty array. The reader sets no limit to the size of a document: limit the
+  content before `json_decode()`
+  ([ADR-009](docs/adr/ADR-009-reading-json-api-documents.md)).
 
 [SPEC-001 §6](docs/spec/SPEC-001-hateoas.md#6-known-limits) lists them with
 their reasons.
@@ -664,7 +675,7 @@ then:
 composer install    # the runtime and the router, from composer.lock
 kcode init          # the toolchain pinned in devkit.php, into .kcode/
 composer check      # every gate CI runs, in order
-composer security   # validate, audit of both locks, secret scan
+composer security   # validate, audit of both locks, secret scan, fail-closed tests
 composer sbom       # CycloneDX 1.5 to sbom.cdx.json
 ```
 
@@ -679,7 +690,7 @@ composer sbom       # CycloneDX 1.5 to sbom.cdx.json
 | `test`, `test-unit`, `test-conformance` | `kcode test` | every suite, or one |
 | `mutation` | `kcode run infection` | MSI and covered MSI of at least 80%, over the unit suite |
 | `check` | the scripts above, in CI order | every gate |
-| `security` | `composer audit` of both locks, `kcode secret:scan` | advisories and secrets |
+| `security` | `composer validate`, `composer audit` of both locks, `kcode secret:scan`, `kcode test --group=fail-closed` | the manifest, advisories, secrets and the refusals |
 | `sbom` | `kcode sbom` | a CycloneDX 1.5 SBOM |
 | `assure` | `kcode assure` | the gates of `check` and the dependency audit, as one decision |
 
@@ -702,7 +713,8 @@ A link often carries values that came from a request: a search term, a
 filter, an identifier. Page links, and every template operator but `{+x}` and
 `{#x}`, encode the reserved characters of a value, so a text cannot add a path
 segment, a parameter or a fragment. Those two operators keep such characters,
-as RFC 6570 defines them: give them no value from a request. Links with a
+as RFC 6570 defines them: give them no value from a request. `.`, `..` and an
+empty value stay as they are ([Limits](#limits)). Links with a
 target of the `javascript:`, `vbscript:` and `data:` schemes are refused, and
 the `Link` header quotes and encodes what it writes, so no value can change
 the structure of the header (ASVS 5.0 V1.2.1, V1.2.2). The renderers build arrays for `json_encode()`, never
