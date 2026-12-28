@@ -135,6 +135,24 @@ final class JsonApiReaderTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
+    public function anIncludedResourceIsBuiltOnceHoweverManyIdentifiersNameIt(): void
+    {
+        $orders = (new JsonApiReader())->resources(self::json('{
+            "data": [
+                {"type": "orders", "id": "1", "relationships": {"customer": {"data": {"type": "people", "id": "9"}}}},
+                {"type": "orders", "id": "2", "relationships": {"payers": {"data": [{"type": "people", "id": "9"}, {"type": "people", "id": "9"}]}}}
+            ],
+            "included": [{"type": "people", "id": "9", "attributes": {"name": "Ana"}}]
+        }'));
+        $customer = $orders[0]->embedded['customer'];
+
+        self::assertInstanceOf(Resource::class, $customer);
+        self::assertSame(['name' => 'Ana'], $customer->state);
+        self::assertSame([$customer, $customer], $orders[1]->embedded['payers']);
+    }
+
+    #[Test]
     public function aCollectionReadsAsResourcesInOrder(): void
     {
         $resources = (new JsonApiReader())->resources(self::json('{
