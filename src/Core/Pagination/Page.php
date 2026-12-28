@@ -35,16 +35,6 @@ use KaririCode\Hateoas\Exception\InvalidResourceException;
  * assert((new Page(number: 2, size: 20, more: false))->next() === null);
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Pagination\Page;
- *
- * $page = new Page(number: 2, size: 20, total: 45);
- *
- * assert($page->previous() === 1 && $page->next() === 3 && $page->last() === 3);
- * // a store that does not count says only whether more follow
- * assert((new Page(number: 2, size: 20, more: false))->next() === null);
- * ```
- *
  * References: RFC 8288 §2.1.1, the first, prev, next and last relations;
  * SPEC-001 §4.
  *

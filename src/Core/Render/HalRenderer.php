@@ -53,23 +53,6 @@ use KaririCode\Hateoas\Exception\UnrenderableResourceException;
  *     . '"_embedded":{"customer":{"name":"Ana"}}}');
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Link\Link;
- * use KaririCode\Hateoas\Core\Render\HalRenderer;
- * use KaririCode\Hateoas\Core\Resource\Resource;
- *
- * $order = new Resource(
- *     ['total' => 120.5],
- *     [new Link('self', '/orders/7')],
- *     ['customer' => new Resource(['name' => 'Ana'])],
- * );
- *
- * $body = json_encode((new HalRenderer())->render($order), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
- *
- * assert($body === '{"total":120.5,"_links":{"self":{"href":"/orders/7"}},'
- *     . '"_embedded":{"customer":{"name":"Ana"}}}');
- * ```
- *
  * References: draft-kelly-json-hal-11; ADR-003; SPEC-001 §5.1.
  *
  * @api

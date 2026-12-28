@@ -48,24 +48,6 @@ use KaririCode\Hateoas\Exception\InvalidResourceException;
  * ]);
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Form\Property;
- * use KaririCode\Hateoas\Core\Form\Template;
- * use KaririCode\Hateoas\Core\Render\HalFormsRenderer;
- * use KaririCode\Hateoas\Core\Resource\Resource;
- *
- * $email = new Property('email', prompt: 'E-mail', required: true, type: 'email', maxLength: 254);
- * $order = (new Resource(['status' => 'open']))
- *     ->withTemplate('default', new Template('PATCH', [$email]));
- *
- * $document = (new HalFormsRenderer())->render($order);
- *
- * assert($document['_templates']['default']['properties'][0] === [
- *     'name' => 'email', 'prompt' => 'E-mail', 'required' => true,
- *     'type' => 'email', 'maxLength' => 254,
- * ]);
- * ```
- *
  * References: HAL-FORMS §3.3 (core and additional property attributes);
  * HTML Living Standard, the input element (pattern, type); ADR-008.
  *

@@ -54,19 +54,6 @@ use KaririCode\Hateoas\Exception\UnrenderableLinkException;
  * assert($document['included'][0]['attributes'] === ['name' => 'Ana']);
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Render\JsonApiRenderer;
- * use KaririCode\Hateoas\Core\Resource\Resource;
- *
- * $customer = new Resource(['name' => 'Ana'], type: 'customers', id: '3');
- * $order = new Resource(['total' => 120.5], embedded: ['customer' => $customer], type: 'orders', id: '7');
- *
- * $document = (new JsonApiRenderer())->render($order);
- *
- * assert($document['data']['relationships']['customer']['data']['id'] === '3');
- * assert($document['included'][0]['attributes'] === ['name' => 'Ana']);
- * ```
- *
  * References: JSON:API 1.1, "Document Structure"; ADR-003; SPEC-001 §5.2.
  *
  * @api

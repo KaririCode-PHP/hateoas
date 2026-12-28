@@ -53,23 +53,6 @@ use KaririCode\Hateoas\Exception\RepresentationException;
  * assert($renderer->mediaType($order) === 'application/prs.hal-forms+json');
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Form\Property;
- * use KaririCode\Hateoas\Core\Form\Template;
- * use KaririCode\Hateoas\Core\Link\Link;
- * use KaririCode\Hateoas\Core\Render\HalFormsRenderer;
- * use KaririCode\Hateoas\Core\Resource\Resource;
- *
- * $order = (new Resource(['status' => 'open'], [new Link('self', '/orders/7')]))
- *     ->withTemplate('default', new Template('PATCH', [new Property('status', required: true)]));
- * $renderer = new HalFormsRenderer();
- *
- * $document = $renderer->render($order);
- *
- * assert($document['_templates']['default']['method'] === 'PATCH');
- * assert($renderer->mediaType($order) === 'application/prs.hal-forms+json');
- * ```
- *
  * References: HAL-FORMS §2, §3, §3.2, §3.3; draft-kelly-json-hal-11; ADR-008.
  *
  * @api

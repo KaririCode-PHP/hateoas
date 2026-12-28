@@ -42,17 +42,6 @@ use KaririCode\Hateoas\Exception\InvalidTemplateException;
  * assert($template->variables() === ['id', 'status', 'page']);
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Link\UriTemplate;
- *
- * $template = new UriTemplate('/customers/{id}/orders{?status,page*}');
- *
- * $uri = $template->expand(['id' => 3, 'status' => 'paid', 'page' => ['number' => 2]]);
- *
- * assert($uri === '/customers/3/orders?status=paid&number=2');
- * assert($template->variables() === ['id', 'status', 'page']);
- * ```
- *
  * References: RFC 6570; SPEC-001 §3.
  *
  * @api

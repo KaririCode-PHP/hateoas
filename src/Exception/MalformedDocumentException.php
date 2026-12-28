@@ -47,21 +47,6 @@ use KaririCode\Exception\ProtocolException;
  * assert($refused->errorCode === HateoasCode::MalformedDocument);
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Read\JsonApiReader;
- * use KaririCode\Hateoas\Exception\HateoasCode;
- * use KaririCode\Hateoas\Exception\MalformedDocumentException;
- *
- * try {
- *     (new JsonApiReader())->resource(['data' => ['attributes' => []]]);
- * } catch (MalformedDocumentException $e) {
- *     $refused = $e;
- * }
- *
- * assert(isset($refused));
- * assert($refused->errorCode === HateoasCode::MalformedDocument);
- * ```
- *
  * References: JSON:API 1.1, "Document Structure", "Resource Objects",
  * "Relationships", "Links"; ADR-009; KaririCode Specification 4.8.1 §8.4;
  * ADR-005, ADR-006.

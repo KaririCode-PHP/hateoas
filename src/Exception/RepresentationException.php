@@ -45,22 +45,6 @@ namespace KaririCode\Hateoas\Exception;
  * assert($refused->errorCode === HateoasCode::UnrenderableResource);
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Render\HalRenderer;
- * use KaririCode\Hateoas\Core\Resource\Resource;
- * use KaririCode\Hateoas\Exception\HateoasCode;
- * use KaririCode\Hateoas\Exception\RepresentationException;
- *
- * try {
- *     (new HalRenderer())->render(new Resource());
- * } catch (RepresentationException $e) {
- *     $refused = $e;
- * }
- *
- * assert(isset($refused));
- * assert($refused->errorCode === HateoasCode::UnrenderableResource);
- * ```
- *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-005, ADR-006.
  *
  * @api

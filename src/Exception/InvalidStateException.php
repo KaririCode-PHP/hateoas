@@ -46,21 +46,6 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * assert($refused->errorCode === HateoasCode::InvalidState);
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Resource\Resource;
- * use KaririCode\Hateoas\Exception\HateoasCode;
- * use KaririCode\Hateoas\Exception\InvalidStateException;
- *
- * try {
- *     new Resource(['price' => NAN]);
- * } catch (InvalidStateException $e) {
- *     $refused = $e;
- * }
- *
- * assert(isset($refused));
- * assert($refused->errorCode === HateoasCode::InvalidState);
- * ```
- *
  * References: ADR-001; RFC 8259; KaririCode Specification 4.8.1 §8.4;
  * ADR-005, ADR-006.
  *

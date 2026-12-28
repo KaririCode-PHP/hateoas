@@ -43,21 +43,6 @@ namespace KaririCode\Hateoas\Exception;
  * assert($refused->errorCode === HateoasCode::InvalidRelation);
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Link\Link;
- * use KaririCode\Hateoas\Exception\HateoasCode;
- * use KaririCode\Hateoas\Exception\InvalidLinkException;
- *
- * try {
- *     new Link('Self', '/orders/7');
- * } catch (InvalidLinkException $e) {
- *     $refused = $e;
- * }
- *
- * assert(isset($refused));
- * assert($refused->errorCode === HateoasCode::InvalidRelation);
- * ```
- *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-005, ADR-006.
  *
  * @api

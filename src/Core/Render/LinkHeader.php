@@ -41,17 +41,6 @@ use KaririCode\Hateoas\Exception\UnrenderableLinkException;
  * assert($header === '<https://api.example.com/orders?page=3>; rel="next"');
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Link\Link;
- * use KaririCode\Hateoas\Core\Render\LinkHeader;
- *
- * $header = (new LinkHeader())->render([
- *     new Link('next', 'https://api.example.com/orders?page=3'),
- * ]);
- *
- * assert($header === '<https://api.example.com/orders?page=3>; rel="next"');
- * ```
- *
  * References: RFC 8288 §3; RFC 8187; RFC 9110 §5.6; ADR-003; SPEC-001 §5.3.
  *
  * @api

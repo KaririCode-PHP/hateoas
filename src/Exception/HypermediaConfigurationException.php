@@ -44,21 +44,6 @@ use Throwable;
  * assert($refused->errorCode === HateoasCode::InvalidSetting);
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Render\Curie;
- * use KaririCode\Hateoas\Exception\HateoasCode;
- * use KaririCode\Hateoas\Exception\HypermediaConfigurationException;
- *
- * try {
- *     new Curie('acme', 'https://docs.acme.example/rels/{name}');
- * } catch (HypermediaConfigurationException $e) {
- *     $refused = $e;
- * }
- *
- * assert(isset($refused));
- * assert($refused->errorCode === HateoasCode::InvalidSetting);
- * ```
- *
  * References: ADR-003; HAL §8.2; RFC 6570; KaririCode Specification 4.8.1
  * §8.4; ADR-005, ADR-006.
  *

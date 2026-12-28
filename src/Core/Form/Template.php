@@ -50,25 +50,6 @@ use KaririCode\Hateoas\Exception\InvalidResourceException;
  * assert($form['method'] === 'POST' && $form['target'] === '/orders');
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Form\Property;
- * use KaririCode\Hateoas\Core\Form\Template;
- * use KaririCode\Hateoas\Core\Render\HalFormsRenderer;
- * use KaririCode\Hateoas\Core\Resource\ResourceCollection;
- *
- * $place = new Template(
- *     'POST',
- *     [new Property('sku', required: true)],
- *     target: '/orders',
- *     title: 'Place an order',
- * );
- * $orders = new ResourceCollection('orders', templates: ['default' => $place]);
- *
- * $form = (new HalFormsRenderer())->render($orders)['_templates']['default'];
- *
- * assert($form['method'] === 'POST' && $form['target'] === '/orders');
- * ```
- *
  * References: HAL-FORMS §3.2 (contentType, method, properties, target,
  * title); RFC 9110 §9.1; ADR-008.
  *

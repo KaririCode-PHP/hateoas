@@ -45,21 +45,6 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * assert($refused->errorCode === HateoasCode::InvalidEmbedded);
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Resource\Resource;
- * use KaririCode\Hateoas\Exception\HateoasCode;
- * use KaririCode\Hateoas\Exception\InvalidEmbeddedException;
- *
- * try {
- *     new Resource(embedded: ['Author' => new Resource(['name' => 'Ana'])]);
- * } catch (InvalidEmbeddedException $e) {
- *     $refused = $e;
- * }
- *
- * assert(isset($refused));
- * assert($refused->errorCode === HateoasCode::InvalidEmbedded);
- * ```
- *
  * References: ADR-001; ADR-003; KaririCode Specification 4.8.1 §8.4;
  * ADR-005, ADR-006.
  *

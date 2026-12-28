@@ -37,13 +37,6 @@ use Override;
  * assert(HateoasCode::prefix() === 'HA');
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Exception\HateoasCode;
- *
- * assert(HateoasCode::from(4403) === HateoasCode::InvalidTemplate);
- * assert(HateoasCode::prefix() === 'HA');
- * ```
- *
  * References: ADR-005, ADR-006, ADR-008, ADR-009; kariricode/exception,
  * CODE-BLOCKS.md.
  *

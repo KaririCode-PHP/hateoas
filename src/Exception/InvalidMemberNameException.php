@@ -48,21 +48,6 @@ use KaririCode\Hateoas\Enum\JsonApiObject;
  * assert($refused->member === '_links');
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Render\HalRenderer;
- * use KaririCode\Hateoas\Core\Resource\Resource;
- * use KaririCode\Hateoas\Exception\InvalidMemberNameException;
- *
- * try {
- *     (new HalRenderer())->render(new Resource(['_links' => []]));
- * } catch (InvalidMemberNameException $e) {
- *     $refused = $e;
- * }
- *
- * assert(isset($refused));
- * assert($refused->member === '_links');
- * ```
- *
  * References: ADR-003; JSON:API 1.1 §7.2.2, §9.1; HAL §4; KaririCode
  * Specification 4.8.1 §8.4; ADR-005, ADR-006.
  *

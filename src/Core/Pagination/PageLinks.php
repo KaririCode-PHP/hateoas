@@ -45,20 +45,6 @@ use KaririCode\Hateoas\Exception\InvalidResourceException;
  * assert($links[3]->href === '/orders?sort=-total&page%5Bnumber%5D=3&page%5Bsize%5D=20');
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Pagination\Page;
- * use KaririCode\Hateoas\Core\Pagination\PageLinks;
- *
- * $links = (new PageLinks())->links(
- *     '/orders',
- *     ['sort' => '-total'],
- *     new Page(number: 2, size: 20, total: 45),
- * );
- *
- * assert(array_column($links, 'rel') === ['self', 'first', 'prev', 'next', 'last']);
- * assert($links[3]->href === '/orders?sort=-total&page%5Bnumber%5D=3&page%5Bsize%5D=20');
- * ```
- *
  * References: RFC 8288 §2.1.1; RFC 3986 §3.4; JSON:API 1.1,
  * "Pagination"; SPEC-001 §4.
  *

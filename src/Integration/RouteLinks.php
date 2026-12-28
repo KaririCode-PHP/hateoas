@@ -43,20 +43,6 @@ use KaririCode\Router\Exception\UrlGenerationException;
  * assert($self->rel === 'self' && $self->href === '/orders/7');
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Integration\RouteLinks;
- * use KaririCode\Router\Core\Generator\RouteUrlGenerator;
- * use KaririCode\Router\Core\RouteRegistry;
- *
- * $routes = new RouteRegistry();
- * $routes->get('/orders/{id:int}', 'ShowOrder', 'orders.show');
- * $links = new RouteLinks(new RouteUrlGenerator($routes));
- *
- * $self = $links->link('self', 'orders.show', ['id' => 7]);
- *
- * assert($self->rel === 'self' && $self->href === '/orders/7');
- * ```
- *
  * References: ADR-004; kariricode/router, `Contract\UrlGenerator`.
  *
  * @api

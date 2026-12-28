@@ -44,20 +44,6 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * assert($refused->number === 0);
  * ```
  *
- * ```php
- * use KaririCode\Hateoas\Core\Pagination\Page;
- * use KaririCode\Hateoas\Exception\InvalidPageException;
- *
- * try {
- *     new Page(number: 0, size: 20, total: 95);
- * } catch (InvalidPageException $e) {
- *     $refused = $e;
- * }
- *
- * assert(isset($refused));
- * assert($refused->number === 0);
- * ```
- *
  * References: ADR-003; RFC 8288 §2.1.1 (first, prev, next, last);
  * KaririCode Specification 4.8.1 §8.4; ADR-005, ADR-006.
  *
