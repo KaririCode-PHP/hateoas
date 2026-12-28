@@ -30,7 +30,57 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     (new JsonApiRenderer())->render($collectionWithTwoDifferentOrder7);   // ConflictingResourceException HA_4443
+ * ```php
+ * use KaririCode\Hateoas\Core\Render\JsonApiRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Core\Resource\ResourceCollection;
+ * use KaririCode\Hateoas\Exception\ConflictingResourceException;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ *
+ * $orders = new ResourceCollection('orders', [
+ *     new Resource(['total' => 10], type: 'orders', id: '7'),
+ *     new Resource(
+ *         embedded: ['previous' => new Resource(['total' => 99], type: 'orders', id: '7')],
+ *         type: 'orders',
+ *         id: '8',
+ *     ),
+ * ]);
+ *
+ * try {
+ *     (new JsonApiRenderer())->render($orders);
+ * } catch (ConflictingResourceException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::ConflictingResource);
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Render\JsonApiRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Core\Resource\ResourceCollection;
+ * use KaririCode\Hateoas\Exception\ConflictingResourceException;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ *
+ * $orders = new ResourceCollection('orders', [
+ *     new Resource(['total' => 10], type: 'orders', id: '7'),
+ *     new Resource(
+ *         embedded: ['previous' => new Resource(['total' => 99], type: 'orders', id: '7')],
+ *         type: 'orders',
+ *         id: '8',
+ *     ),
+ * ]);
+ *
+ * try {
+ *     (new JsonApiRenderer())->render($orders);
+ * } catch (ConflictingResourceException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::ConflictingResource);
+ * ```
  *
  * References: ADR-003; JSON:API 1.1 §7.1; KaririCode Specification 4.8.1
  * §8.4; ADR-005, ADR-006.

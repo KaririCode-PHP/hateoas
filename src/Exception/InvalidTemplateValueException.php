@@ -30,7 +30,33 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     (new UriTemplate('/search{?q:3}'))->expand(['q' => ['a', 'b']]);   // InvalidTemplateValueException HA_4404
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\UriTemplate;
+ * use KaririCode\Hateoas\Exception\InvalidTemplateValueException;
+ *
+ * try {
+ *     (new UriTemplate('/search{?q:3}'))->expand(['q' => ['a', 'b']]);
+ * } catch (InvalidTemplateValueException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->variable === 'q');
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\UriTemplate;
+ * use KaririCode\Hateoas\Exception\InvalidTemplateValueException;
+ *
+ * try {
+ *     (new UriTemplate('/search{?q:3}'))->expand(['q' => ['a', 'b']]);
+ * } catch (InvalidTemplateValueException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->variable === 'q');
+ * ```
  *
  * References: ADR-002; RFC 6570 §3.2.1; KaririCode Specification 4.8.1
  * §8.4; ADR-005, ADR-006.

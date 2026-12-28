@@ -30,7 +30,37 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     (new HalRenderer())->render(new Resource([]));   // UnrenderableResourceException HA_4444
+ * ```php
+ * use KaririCode\Hateoas\Core\Render\HalRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\UnrenderableResourceException;
+ *
+ * try {
+ *     (new HalRenderer())->render(new Resource());
+ * } catch (UnrenderableResourceException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::UnrenderableResource);
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Render\HalRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\UnrenderableResourceException;
+ *
+ * try {
+ *     (new HalRenderer())->render(new Resource());
+ * } catch (UnrenderableResourceException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::UnrenderableResource);
+ * ```
  *
  * References: ADR-003; HAL §4; KaririCode Specification 4.8.1 §8.4;
  * ADR-005, ADR-006.

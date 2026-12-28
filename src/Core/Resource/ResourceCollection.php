@@ -29,7 +29,45 @@ use KaririCode\Hateoas\Exception\InvalidResourceException;
  *
  * Example:
  *
- *     $page = new ResourceCollection('orders', $orders, (new PageLinks())->links('/orders', $_GET, $position), ['total' => 145]);
+ * ```php
+ * use KaririCode\Hateoas\Core\Pagination\Page;
+ * use KaririCode\Hateoas\Core\Pagination\PageLinks;
+ * use KaririCode\Hateoas\Core\Render\HalRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Core\Resource\ResourceCollection;
+ *
+ * $orders = new ResourceCollection(
+ *     'orders',
+ *     [new Resource(['total' => 120.5])],
+ *     state: ['total' => 45],
+ * );
+ * $page = $orders->withLinks((new PageLinks())->links('/orders', [], new Page(1, 20, total: 45)));
+ *
+ * $document = (new HalRenderer())->render($page);
+ *
+ * assert($document['total'] === 45 && $document['_embedded']['orders'][0]['total'] === 120.5);
+ * assert($document['_links']['next']['href'] === '/orders?page%5Bnumber%5D=2&page%5Bsize%5D=20');
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Pagination\Page;
+ * use KaririCode\Hateoas\Core\Pagination\PageLinks;
+ * use KaririCode\Hateoas\Core\Render\HalRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Core\Resource\ResourceCollection;
+ *
+ * $orders = new ResourceCollection(
+ *     'orders',
+ *     [new Resource(['total' => 120.5])],
+ *     state: ['total' => 45],
+ * );
+ * $page = $orders->withLinks((new PageLinks())->links('/orders', [], new Page(1, 20, total: 45)));
+ *
+ * $document = (new HalRenderer())->render($page);
+ *
+ * assert($document['total'] === 45 && $document['_embedded']['orders'][0]['total'] === 120.5);
+ * assert($document['_links']['next']['href'] === '/orders?page%5Bnumber%5D=2&page%5Bsize%5D=20');
+ * ```
  *
  * References: ADR-001; ADR-008; SPEC-001 §2.
  *

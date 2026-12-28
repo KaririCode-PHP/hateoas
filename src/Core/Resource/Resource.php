@@ -32,8 +32,29 @@ use KaririCode\Hateoas\Exception\InvalidResourceException;
  *
  * Example:
  *
- *     $order = new Resource(['id' => 7, 'total' => 120.5], [new Link('self', '/orders/7')], type: 'orders', id: '7');
- *     $order = $order->withEmbedded('customer', new Resource(['name' => 'Ana'], type: 'customers', id: '3'));
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\Link;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ *
+ * $order = (new Resource(['total' => 120.5], type: 'orders', id: '7'))
+ *     ->withLink(new Link('self', '/orders/7'))
+ *     ->withEmbedded('customer', new Resource(['name' => 'Ana'], type: 'customers', id: '3'));
+ *
+ * assert($order->linksTo('self')[0]->href === '/orders/7');
+ * assert($order->embedded['customer']->state === ['name' => 'Ana']);
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\Link;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ *
+ * $order = (new Resource(['total' => 120.5], type: 'orders', id: '7'))
+ *     ->withLink(new Link('self', '/orders/7'))
+ *     ->withEmbedded('customer', new Resource(['name' => 'Ana'], type: 'customers', id: '3'));
+ *
+ * assert($order->linksTo('self')[0]->href === '/orders/7');
+ * assert($order->embedded['customer']->state === ['name' => 'Ana']);
+ * ```
  *
  * References: ADR-001; ADR-008; SPEC-001 §2.
  *

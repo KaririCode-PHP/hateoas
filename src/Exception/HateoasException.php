@@ -23,7 +23,35 @@ use Throwable;
  *
  * Example:
  *
- *     try { $renderer->render($resource); } catch (HateoasException $e) { $log->warning($e->getMessage()); }
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\Link;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\HateoasException;
+ *
+ * try {
+ *     new Link('self', 'javascript:alert(1)');
+ * } catch (HateoasException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::InvalidHref);
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\Link;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\HateoasException;
+ *
+ * try {
+ *     new Link('self', 'javascript:alert(1)');
+ * } catch (HateoasException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::InvalidHref);
+ * ```
  *
  * References: ADR-005.
  *

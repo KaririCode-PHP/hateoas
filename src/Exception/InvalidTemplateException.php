@@ -30,7 +30,33 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     new UriTemplate('/orders{?page');   // InvalidTemplateException HA_4403 at character 7
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\UriTemplate;
+ * use KaririCode\Hateoas\Exception\InvalidTemplateException;
+ *
+ * try {
+ *     new UriTemplate('/orders{?page');
+ * } catch (InvalidTemplateException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->offset === 7);
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\UriTemplate;
+ * use KaririCode\Hateoas\Exception\InvalidTemplateException;
+ *
+ * try {
+ *     new UriTemplate('/orders{?page');
+ * } catch (InvalidTemplateException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->offset === 7);
+ * ```
  *
  * References: ADR-002; RFC 6570 §2; KaririCode Specification 4.8.1 §8.4;
  * ADR-005, ADR-006.

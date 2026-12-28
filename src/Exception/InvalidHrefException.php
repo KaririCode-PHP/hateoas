@@ -29,7 +29,35 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     new Link('self', 'javascript:alert(1)');   // InvalidHrefException HA_4400
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\Link;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\InvalidHrefException;
+ *
+ * try {
+ *     new Link('self', 'javascript:alert(1)');
+ * } catch (InvalidHrefException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::InvalidHref);
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\Link;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\InvalidHrefException;
+ *
+ * try {
+ *     new Link('self', 'javascript:alert(1)');
+ * } catch (InvalidHrefException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::InvalidHref);
+ * ```
  *
  * References: ADR-002; RFC 3986 §4.1; RFC 8288 §3.1; KaririCode
  * Specification 4.8.1 §8.4; ADR-005, ADR-006.

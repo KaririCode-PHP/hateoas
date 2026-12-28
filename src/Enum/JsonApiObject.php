@@ -23,7 +23,43 @@ namespace KaririCode\Hateoas\Enum;
  *
  * Example:
  *
- *     JsonApiObject::ResourceLinks->label(); // 'resource links'
+ * ```php
+ * use KaririCode\Hateoas\Core\Render\JsonApiRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Enum\JsonApiObject;
+ * use KaririCode\Hateoas\Exception\InvalidMemberNameException;
+ *
+ * try {
+ *     (new JsonApiRenderer())->render(
+ *         new Resource(['-total' => 3], type: 'orders', id: '7'),
+ *     );
+ * } catch (InvalidMemberNameException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->object === JsonApiObject::Attributes);
+ * assert(JsonApiObject::ResourceLinks->label() === 'resource links');
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Render\JsonApiRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Enum\JsonApiObject;
+ * use KaririCode\Hateoas\Exception\InvalidMemberNameException;
+ *
+ * try {
+ *     (new JsonApiRenderer())->render(
+ *         new Resource(['-total' => 3], type: 'orders', id: '7'),
+ *     );
+ * } catch (InvalidMemberNameException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->object === JsonApiObject::Attributes);
+ * assert(JsonApiObject::ResourceLinks->label() === 'resource links');
+ * ```
  *
  * References: JSON:API 1.1 §7 (document structure) and §9.1 (member
  * names); ADR-006.

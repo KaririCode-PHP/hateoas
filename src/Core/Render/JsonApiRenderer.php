@@ -40,8 +40,32 @@ use KaririCode\Hateoas\Exception\UnrenderableLinkException;
  *
  * Example:
  *
- *     $body = json_encode((new JsonApiRenderer())->render($order), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
- *     // header: Content-Type: application/vnd.api+json
+ * ```php
+ * use KaririCode\Hateoas\Core\Render\JsonApiRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ *
+ * $customer = new Resource(['name' => 'Ana'], type: 'customers', id: '3');
+ * $order = new Resource(['total' => 120.5], type: 'orders', id: '7');
+ * $order = $order->withEmbedded('customer', $customer);
+ *
+ * $document = (new JsonApiRenderer())->render($order);
+ *
+ * assert($document['data']['relationships']['customer']['data']['id'] === '3');
+ * assert($document['included'][0]['attributes'] === ['name' => 'Ana']);
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Render\JsonApiRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ *
+ * $customer = new Resource(['name' => 'Ana'], type: 'customers', id: '3');
+ * $order = new Resource(['total' => 120.5], embedded: ['customer' => $customer], type: 'orders', id: '7');
+ *
+ * $document = (new JsonApiRenderer())->render($order);
+ *
+ * assert($document['data']['relationships']['customer']['data']['id'] === '3');
+ * assert($document['included'][0]['attributes'] === ['name' => 'Ana']);
+ * ```
  *
  * References: JSON:API 1.1, "Document Structure"; ADR-003; SPEC-001 §5.2.
  *

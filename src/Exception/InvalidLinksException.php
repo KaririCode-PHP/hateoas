@@ -30,7 +30,35 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     new Resource([], links: ['self' => '/orders/7']);   // InvalidLinksException HA_4424
+ * ```php
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\InvalidLinksException;
+ *
+ * try {
+ *     new Resource(links: ['self' => '/orders/7']);
+ * } catch (InvalidLinksException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::InvalidLinks);
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\InvalidLinksException;
+ *
+ * try {
+ *     new Resource(links: ['self' => '/orders/7']);
+ * } catch (InvalidLinksException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::InvalidLinks);
+ * ```
  *
  * References: ADR-001; KaririCode Specification 4.8.1 §8.4; ADR-005,
  * ADR-006.

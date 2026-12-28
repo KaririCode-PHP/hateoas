@@ -37,9 +37,29 @@ use KaririCode\Hateoas\Exception\MalformedDocumentException;
  *
  * Example:
  *
- *     $order = (new JsonApiReader())->resource(json_decode($content, true, 64, JSON_THROW_ON_ERROR));
- *     $order->state['total'];          // the attribute
- *     $order->embedded['customer'];    // a Resource with type and id
+ * ```php
+ * use KaririCode\Hateoas\Core\Read\JsonApiReader;
+ *
+ * $content = '{"data":{"type":"orders","id":"7","attributes":{"total":120.5},
+ *     "relationships":{"customer":{"data":{"type":"customers","id":"3"}}}}}';
+ *
+ * $order = (new JsonApiReader())->resource(json_decode($content, true, 64, JSON_THROW_ON_ERROR));
+ *
+ * assert($order->state['total'] === 120.5);
+ * assert($order->embedded['customer']->id === '3');
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Read\JsonApiReader;
+ *
+ * $content = '{"data":{"type":"orders","id":"7","attributes":{"total":120.5},
+ *     "relationships":{"customer":{"data":{"type":"customers","id":"3"}}}}}';
+ *
+ * $order = (new JsonApiReader())->resource(json_decode($content, true, 64, JSON_THROW_ON_ERROR));
+ *
+ * assert($order->state['total'] === 120.5);
+ * assert($order->embedded['customer']->id === '3');
+ * ```
  *
  * References: JSON:API 1.1, "Top Level", "Resource Objects", "Resource
  * Identifier Objects", "Compound Documents", "Links"; ADR-009.

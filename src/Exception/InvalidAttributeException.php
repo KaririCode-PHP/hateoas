@@ -30,7 +30,35 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     new Link('self', '/orders/7', hreflang: 'pt_BR');   // InvalidAttributeException HA_4402
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\Link;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\InvalidAttributeException;
+ *
+ * try {
+ *     new Link('self', '/orders/7', hreflang: 'pt_BR');
+ * } catch (InvalidAttributeException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::InvalidAttribute);
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\Link;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\InvalidAttributeException;
+ *
+ * try {
+ *     new Link('self', '/orders/7', hreflang: 'pt_BR');
+ * } catch (InvalidAttributeException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::InvalidAttribute);
+ * ```
  *
  * References: ADR-002; RFC 8288 §3.4; RFC 5646; KaririCode Specification
  * 4.8.1 §8.4; ADR-005, ADR-006.

@@ -30,7 +30,37 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     (new JsonApiRenderer())->render(new Resource(['total' => 3]));   // MissingIdentityException HA_4441
+ * ```php
+ * use KaririCode\Hateoas\Core\Render\JsonApiRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\MissingIdentityException;
+ *
+ * try {
+ *     (new JsonApiRenderer())->render(new Resource(['total' => 3]));
+ * } catch (MissingIdentityException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::MissingIdentity);
+ * ```
+ *
+ * ```php
+ * use KaririCode\Hateoas\Core\Render\JsonApiRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\MissingIdentityException;
+ *
+ * try {
+ *     (new JsonApiRenderer())->render(new Resource(['total' => 3]));
+ * } catch (MissingIdentityException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::MissingIdentity);
+ * ```
  *
  * References: ADR-003; JSON:API 1.1 §7.2; KaririCode Specification 4.8.1
  * §8.4; ADR-005, ADR-006.
