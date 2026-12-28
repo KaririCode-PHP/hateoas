@@ -1,6 +1,6 @@
 # KaririCode\Hateoas — Documentation
 
-Where each decision about `kariricode/hateoas` 3.1.0 is written down, and how to verify it. The package follows KaririCode Specification 4.8.1 and ARFA 1.3 level 1, and links to the routes of kariricode/router.
+Where each decision about `kariricode/hateoas` 3.2.0 is written down, and how to verify it. The package follows KaririCode Specification 4.11.0 and ARFA 1.3 level 1, and links to the routes of kariricode/router.
 
 ## Architecture
 
@@ -42,6 +42,7 @@ Where each decision about `kariricode/hateoas` 3.1.0 is written down, and how to
 | [ADR-008](adr/ADR-008-forms-and-hal-forms.md) | How a resource carries its forms, and how HAL-FORMS writes them |
 | [ADR-009](adr/ADR-009-reading-json-api-documents.md) | How a JSON:API document is read back into resources, and what a malformed one is |
 | [SPEC-001](spec/SPEC-001-hateoas.md) | Normative behaviour: the types, the templates, the pages, the formats written and read, and the known limits |
+| [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md) | Gate results of 3.2.0 against Specification 4.11.0 |
 | [QD-V480](quality/QD-V480-COMPLIANCE.md) | Specification 4.8.1 gate evidence, with its status |
 | [QD-V460](quality/QD-V460-COMPLIANCE.md) | Specification 4.6.0 gate evidence, with its status |
 | [SECURITY](../SECURITY.md) | How to report a vulnerability; the threat model and the ASVS map |
@@ -73,7 +74,7 @@ kariricode-hateoas/
 │   └── Integration/      RouteLinks, the adapter to kariricode/router
 ├── tests/
 │   ├── Unit/             links and templates, resources, forms, pages, each renderer, the reader, the exceptions, RouteLinks
-│   ├── Conformance/      Specification 4.8.1 rules over src/, §30 and §31, the code block registry
+│   ├── Conformance/      Specification 4.11.0 rules over src/, §30 and §31, the code block registry
 │   └── Fixture/          the uritemplate-test suite, with its licence
 └── docs/                 ADRs, SPEC-001, the quality record
 ```
@@ -83,6 +84,6 @@ kariricode-hateoas/
 ```bash
 composer check                      # every gate, in CI order
 kcode test --testsuite=unit         # the behaviour, the uritemplate-test suite among it
-kcode test --testsuite=conformance  # Specification 4.8.1 over src/, §30, §31 and the registry
+kcode test --testsuite=conformance  # Specification 4.11.0 over src/, §30, §31 and the registry
 kcode docs:examples:run             # the PHP examples of the README
 ```

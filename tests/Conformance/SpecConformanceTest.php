@@ -536,13 +536,13 @@ final class SpecConformanceTest extends TestCase
     {
         $composer = self::composer();
 
-        self::assertSame(['php' => '^8.4', 'ext-mbstring' => '*', 'kariricode/exception' => '^2.1.8'], self::at($composer, 'require'), 'Spec §31: the families and the HA block of kariricode/exception 2.1.8 (ADR-005)');
+        self::assertSame(['php' => '^8.4', 'ext-mbstring' => '*', 'kariricode/exception' => '^3.0'], self::at($composer, 'require'), 'Spec §31: the families and the HA block of kariricode/exception (ADR-005)');
         // The router the adapter is tested against, never a QA tool: the
         // toolchain comes from devkit.php.
         self::assertSame(['kariricode/router' => '^6.0'], self::at($composer, 'require-dev'));
         self::assertSame(['kariricode/router'], array_keys((array) self::at($composer, 'suggest')));
         self::assertSame(
-            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 1], 'spec' => '4.8.1', 'error-code-range' => 'HA 4400–4499'],
+            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 1], 'spec' => '4.11.0', 'error-code-range' => 'HA 4400–4499'],
             self::at($composer, 'extra', 'kariricode'),
             '§29.3 G4 and E-044',
         );

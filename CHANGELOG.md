@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.2.0] — 2026-12-28
+
 ### Security
 
 - `JsonApiReader` builds each resource of `included` once and shares it, however
@@ -20,13 +22,22 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
 - The tests that expect a refusal are grouped as `fail-closed`, and
   `composer security` runs them.
-- Development only: CI runs KaririCode DevKit 1.14.2 with its own rule for
+- Development only: CI runs KaririCode DevKit 1.15.0 with its own rule for
   cognitive complexity (Specification 4.10.3, E-099); the limits stay as they
   were.
 - Development only: the instruction baseline is measured again with PHP 8.4.28
   and Valgrind 3.24.0; the workload and the tolerance of 1% stay as they were.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
 
 ### Documentation
 
@@ -184,7 +195,8 @@ design.
 - `Exception\HateoasCode` and four exceptions on the family bases of
   kariricode/exception, block 4400–4499 under the prefix HA.
 
-[Unreleased]: https://github.com/KaririCode-PHP/hateoas/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/hateoas/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/KaririCode-PHP/hateoas/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/KaririCode-PHP/hateoas/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/KaririCode-PHP/hateoas/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/KaririCode-PHP/hateoas/compare/v1.0.0...v2.0.0
