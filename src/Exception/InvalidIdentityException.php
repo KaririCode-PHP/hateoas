@@ -30,7 +30,20 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     new Resource([], type: 'order lines', id: '7');   // InvalidIdentityException HA_4422
+ * ```php
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\InvalidIdentityException;
+ *
+ * try {
+ *     new Resource(type: 'order lines', id: '7');
+ * } catch (InvalidIdentityException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::InvalidIdentity);
+ * ```
  *
  * References: ADR-003; JSON:API 1.1 §7.2.1; KaririCode Specification 4.8.1
  * §8.4; ADR-005, ADR-006.

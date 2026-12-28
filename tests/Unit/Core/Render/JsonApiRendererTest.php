@@ -22,6 +22,7 @@ use KaririCode\Hateoas\Exception\RepresentationException;
 use KaririCode\Hateoas\Exception\UnrenderableLinkException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -150,6 +151,7 @@ final class JsonApiRendererTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function twoDifferentResourcesWithOneIdentityAreRefused(): void
     {
         $this->expectExceptionObject(ConflictingResourceException::sameTypeAndId());
@@ -162,6 +164,7 @@ final class JsonApiRendererTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function anEmbeddedResourceThatIsAlsoPrimaryDataMustMatchIt(): void
     {
         $this->expectExceptionObject(ConflictingResourceException::sameTypeAndId());
@@ -200,6 +203,7 @@ final class JsonApiRendererTest extends TestCase
 
     /** @param list<Link> $links */
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('linksALinksObjectCannotHold')]
     public function aLinksObjectHoldsOneLinkPerRelationAndNoTemplate(array $links, UnrenderableLinkException $expected): void
     {
@@ -209,6 +213,7 @@ final class JsonApiRendererTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aRelationThatIsNoMemberNameIsRefused(): void
     {
         try {
@@ -243,6 +248,7 @@ final class JsonApiRendererTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('badMemberNames')]
     public function aMemberNameOutOfTheRulesIsRefused(Resource|ResourceCollection $resource, InvalidMemberNameException $expected): void
     {

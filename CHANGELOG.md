@@ -6,6 +6,53 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.2.0] — 2026-12-28
+
+### Security
+
+- `JsonApiReader` builds each resource of `included` once and shares it, however
+  many relationships name it, so the work grows with the size of the document. In
+  3.1.0 a small document could use up the time or the memory of a request: update
+  if you read documents from clients.
+
+### Fixed
+
+- `Page::next()` is null after page `PHP_INT_MAX` of a store that does not count;
+  it ended in a `TypeError`.
+
+### Changed
+
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
+  The other KaririCode packages of the application must accept Exception 3 too: `kariricode/router` does
+  from 6.0.3 on, `kariricode/http` from 6.3.0 on. With `kariricode/rest-api` up to 2.3.1, Composer keeps
+  hateoas 3.1, so update both packages together.
+- The tests that expect a refusal are grouped as `fail-closed`, and
+  `composer security` runs them.
+- Development only: CI runs KaririCode DevKit 1.15.0 with its own rule for
+  cognitive complexity (Specification 4.10.3, E-099); the limits stay as they
+  were.
+- Development only: the instruction baseline is measured again with PHP 8.4.28
+  and Valgrind 3.24.0; the workload and the tolerance of 1% stay as they were.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
+
+### Documentation
+
+- ADR-003 names what a format leaves out without an error: forms, and the
+  `name`, `profile` and `deprecation` of a link.
+- The README opens with what the library is for, its use cases and its
+  feature families (Specification 4.11.0 §17.2, E-101).
+- *Limits* in the README names what 3.1.0 has too: values that encoding leaves as
+  they are in a path (`.`, `..` and an empty one; ADR-002), the path of `PageLinks`,
+  what `JsonApiReader` leaves to the application, and why a response is built from
+  your own data rather than from a resource that was read.
+
 ## [3.1.0] — 2026-12-18
 
 Forms, written as HAL-FORMS, and JSON:API documents read back into
@@ -152,7 +199,8 @@ design.
 - `Exception\HateoasCode` and four exceptions on the family bases of
   kariricode/exception, block 4400–4499 under the prefix HA.
 
-[Unreleased]: https://github.com/KaririCode-PHP/hateoas/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/hateoas/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/KaririCode-PHP/hateoas/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/KaririCode-PHP/hateoas/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/KaririCode-PHP/hateoas/compare/v2.0.0...v3.0.0
 [2.0.0]: https://github.com/KaririCode-PHP/hateoas/compare/v1.0.0...v2.0.0

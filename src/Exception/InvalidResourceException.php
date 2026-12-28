@@ -30,7 +30,20 @@ namespace KaririCode\Hateoas\Exception;
  *
  * Example:
  *
- *     try { $resource = new Resource($state, $links); } catch (InvalidResourceException $e) { $log->error($e->getMessage()); }
+ * ```php
+ * use KaririCode\Hateoas\Core\Pagination\Page;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\InvalidResourceException;
+ *
+ * try {
+ *     new Page(number: 1, size: 0, total: 95);
+ * } catch (InvalidResourceException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::InvalidPage);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-005, ADR-006.
  *

@@ -62,3 +62,17 @@ filter.
 - RFC 3986, URI Generic Syntax: https://www.rfc-editor.org/rfc/rfc3986
 - uritemplate-test: https://github.com/uri-templates/uritemplate-test
 - OWASP ASVS 5.0, V1.2.1 and V1.2.2: https://github.com/OWASP/ASVS/tree/v5.0.0
+
+## Amendment — 2026-12-28
+
+"Cannot change the structure of a URI" above is too broad. It holds for the
+header, and for the reserved characters of a value. Three things reach a URI as
+they are, so the handler checks them before it builds the link:
+
+- **A value for `{+x}` or `{#x}`.** RFC 6570 keeps its reserved characters.
+- **`.`, `..` and an empty value in a path.** No encoding changes what they mean:
+  a client resolves a segment `.` or `..`, and an empty value at the start of a
+  path leaves `//`, so the next value is read as a host.
+- **The path given to `PageLinks`.** It may start with `//`, which names a host.
+
+SPEC-001 says so in §3 and §6. The rest of the decision stands.

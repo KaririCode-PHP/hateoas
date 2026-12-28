@@ -32,7 +32,26 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     $pageLinks->links('/orders', $request->getQueryParams(), $page);   // a query nested 9 levels deep: InvalidPageQueryException HA_4425
+ * ```php
+ * use KaririCode\Hateoas\Core\Pagination\Page;
+ * use KaririCode\Hateoas\Core\Pagination\PageLinks;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\InvalidPageQueryException;
+ *
+ * $deep = 'paid';   // as a client could send it: filter[0][0][0][0][0][0][0][0]=paid
+ * for ($level = 0; $level < 8; ++$level) {
+ *     $deep = [$deep];
+ * }
+ *
+ * try {
+ *     (new PageLinks())->links('/orders', ['filter' => $deep], new Page(1, 20, total: 95));
+ * } catch (InvalidPageQueryException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::InvalidPageQuery);
+ * ```
  *
  * References: ADR-003; RFC 3986 §3.4; KaririCode Specification 4.8.1 §8.4;
  * ADR-005, ADR-006.

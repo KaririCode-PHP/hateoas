@@ -15,6 +15,7 @@ use KaririCode\Hateoas\Exception\InvalidTemplateException;
 use KaririCode\Hateoas\Exception\InvalidTemplateValueException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -132,6 +133,7 @@ final class UriTemplateTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('malformed')]
     public function aTemplateOutOfTheGrammarIsRefusedWhereItBreaks(string $template, int $offset, string $rule): void
     {
@@ -160,6 +162,7 @@ final class UriTemplateTest extends TestCase
 
     /** @param array<string, mixed> $variables */
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('badValues')]
     public function aValueTheTemplateCannotExpandIsRefused(array $variables, string $rule): void
     {

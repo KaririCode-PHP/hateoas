@@ -23,7 +23,10 @@ use KaririCode\Hateoas\Exception\InvalidTemplateException;
  * test of the uritemplate-test suite passes, the negative ones refused
  * (SPEC-001 §3).
  *
- * Preconditions: the template is UTF-8.
+ * Preconditions: the template is UTF-8. `{+x}` and `{#x}` keep reserved
+ * characters such as `/`, `?` and `&`, so a value from a request goes in
+ * another operator. expand() returns a text: Link::expand() also refuses a
+ * `javascript:` target.
  *
  * Thread-safety: immutable.
  *
@@ -31,8 +34,16 @@ use KaririCode\Hateoas\Exception\InvalidTemplateException;
  *
  * Example:
  *
- *     (new UriTemplate('/orders{?status,page*}'))->expand(['status' => 'paid', 'page' => ['number' => 2]]);
- *     // "/orders?status=paid&number=2"
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\UriTemplate;
+ *
+ * $template = new UriTemplate('/customers/{id}/orders{?status,page*}');
+ *
+ * $uri = $template->expand(['id' => 3, 'status' => 'paid', 'page' => ['number' => 2]]);
+ *
+ * assert($uri === '/customers/3/orders?status=paid&number=2');
+ * assert($template->variables() === ['id', 'status', 'page']);
+ * ```
  *
  * References: RFC 6570; SPEC-001 §3.
  *

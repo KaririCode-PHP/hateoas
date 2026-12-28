@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Hateoas\Core\Read;
 
+use ArrayObject;
 use KaririCode\Hateoas\Core\Link\Link;
 use KaririCode\Hateoas\Core\Resource\Resource;
 use KaririCode\Hateoas\Exception\HateoasException;
@@ -37,9 +38,17 @@ use KaririCode\Hateoas\Exception\MalformedDocumentException;
  *
  * Example:
  *
- *     $order = (new JsonApiReader())->resource(json_decode($content, true, 64, JSON_THROW_ON_ERROR));
- *     $order->state['total'];          // the attribute
- *     $order->embedded['customer'];    // a Resource with type and id
+ * ```php
+ * use KaririCode\Hateoas\Core\Read\JsonApiReader;
+ *
+ * $content = '{"data":{"type":"orders","id":"7","attributes":{"total":120.5},
+ *     "relationships":{"customer":{"data":{"type":"customers","id":"3"}}}}}';
+ *
+ * $order = (new JsonApiReader())->resource(json_decode($content, true, 64, JSON_THROW_ON_ERROR));
+ *
+ * assert($order->state['total'] === 120.5);
+ * assert($order->embedded['customer']->id === '3');
+ * ```
  *
  * References: JSON:API 1.1, "Top Level", "Resource Objects", "Resource
  * Identifier Objects", "Compound Documents", "Links"; ADR-009.
@@ -66,7 +75,7 @@ final readonly class JsonApiReader
             throw MalformedDocumentException::noResourceObject();
         }
 
-        return self::resourceObject(object: $object, included: self::included($document['included'] ?? []), resolve: true);
+        return self::resourceObject(object: $object, included: self::included($document['included'] ?? []), built: new ArrayObject());
     }
 
     /**
@@ -83,8 +92,9 @@ final readonly class JsonApiReader
     {
         $data = self::list($document['data'] ?? null) ?? throw MalformedDocumentException::noResourceObjects();
         $included = self::included($document['included'] ?? []);
+        $built = new ArrayObject();
 
-        return array_map(static fn(int $key): Resource => self::resourceObject(object: self::resourceMap($data[$key]), included: $included, resolve: true), array_keys($data));
+        return array_map(static fn(int $key): Resource => self::resourceObject(object: self::resourceMap($data[$key]), included: $included, built: $built), array_keys($data));
     }
 
     /**
@@ -142,14 +152,15 @@ final readonly class JsonApiReader
     /**
      * @param array<array-key, mixed>                 $object
      * @param array<string, array<array-key, mixed>> $included
+     * @param ArrayObject<string, Resource>|null     $built    see identified()
      *
      * @throws HateoasException 4445 for a resource object out of the rules
      */
-    private static function resourceObject(array $object, array $included, bool $resolve): Resource
+    private static function resourceObject(array $object, array $included, ?ArrayObject $built): Resource
     {
         [$type, $id] = self::identity(type: $object['type'] ?? null, id: $object['id'] ?? null);
         $attributes = self::attributes($object['attributes'] ?? []);
-        $embedded = self::relationships(relationships: $object['relationships'] ?? [], included: $included, resolve: $resolve);
+        $embedded = self::relationships(relationships: $object['relationships'] ?? [], included: $included, built: $built);
         $links = self::links($object['links'] ?? []);
 
         try {
@@ -208,19 +219,20 @@ final readonly class JsonApiReader
      * Each relationship with data, as the resources it identifies.
      *
      * @param array<string, array<array-key, mixed>> $included
+     * @param ArrayObject<string, Resource>|null     $built    see identified()
      *
      * @return array<string, Resource|list<Resource>>
      *
      * @throws HateoasException 4445 for relationships out of the rules
      */
-    private static function relationships(mixed $relationships, array $included, bool $resolve): array
+    private static function relationships(mixed $relationships, array $included, ?ArrayObject $built): array
     {
         $map = self::map($relationships) ?? throw MalformedDocumentException::resourceObjectOutOfRules();
         $embedded = [];
 
         foreach (array_keys($map) as $name) {
             $relationship = self::map($map[$name]) ?? throw MalformedDocumentException::linkageOutOfRules();
-            $linkage = self::linkage(data: $relationship['data'] ?? null, included: $included, resolve: $resolve);
+            $linkage = self::linkage(data: $relationship['data'] ?? null, included: $included, built: $built);
 
             if ($linkage !== null) {
                 $embedded[self::relation($name)] = $linkage;
@@ -241,38 +253,41 @@ final readonly class JsonApiReader
      * the data is null or absent.
      *
      * @param array<string, array<array-key, mixed>> $included
+     * @param ArrayObject<string, Resource>|null     $built    see identified()
      *
      * @return Resource|list<Resource>|null
      *
      * @throws HateoasException 4445 for linkage out of the rules
      */
-    private static function linkage(mixed $data, array $included, bool $resolve): Resource|array|null
+    private static function linkage(mixed $data, array $included, ?ArrayObject $built): Resource|array|null
     {
         $identifiers = self::list($data);
 
         return match (true) {
             $data === null => null,
-            $identifiers !== null => array_map(static fn(mixed $identifier): Resource => self::identified(identifier: $identifier, included: $included, resolve: $resolve), $identifiers),
-            default => self::identified(identifier: $data, included: $included, resolve: $resolve),
+            $identifiers !== null => array_map(static fn(mixed $identifier): Resource => self::identified(identifier: $identifier, included: $included, built: $built), $identifiers),
+            default => self::identified(identifier: $data, included: $included, built: $built),
         };
     }
 
     /**
      * The resource an identifier names: the included resource object when
      * the document has it, with its own relationships as identifiers;
-     * otherwise its type and id alone.
+     * otherwise its type and id alone. Each included object is built once
+     * and shared, so a document that names one many times costs one.
      *
      * @param array<string, array<array-key, mixed>> $included
+     * @param ArrayObject<string, Resource>|null     $built    the included resources built so far; null leaves every identifier as it is
      *
      * @throws HateoasException 4445 for an identifier out of the rules
      */
-    private static function identified(mixed $identifier, array $included, bool $resolve): Resource
+    private static function identified(mixed $identifier, array $included, ?ArrayObject $built): Resource
     {
         [$type, $id] = self::identifier(self::map($identifier) ?? []);
-        $object = $resolve ? ($included[$type . "\0" . $id] ?? null) : null;
+        $key = $type . "\0" . $id;
 
-        if ($object !== null) {
-            return self::resourceObject(object: $object, included: $included, resolve: false);
+        if ($built !== null && isset($included[$key])) {
+            return $built[$key] ??= self::resourceObject(object: $included[$key], included: $included, built: null);
         }
 
         try {

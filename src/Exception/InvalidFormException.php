@@ -33,7 +33,20 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     new Template(method: 'PO ST');   // InvalidFormException HA_4426
+ * ```php
+ * use KaririCode\Hateoas\Core\Form\Template;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\InvalidFormException;
+ *
+ * try {
+ *     new Template('PO ST');
+ * } catch (InvalidFormException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::InvalidForm);
+ * ```
  *
  * References: HAL-FORMS §3.2, §3.3; RFC 9110 §9.1; ADR-008; KaririCode
  * Specification 4.8.1 §8.4; ADR-005, ADR-006.

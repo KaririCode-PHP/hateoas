@@ -13,6 +13,7 @@ use KaririCode\Hateoas\Exception\InvalidPageException;
 use KaririCode\Hateoas\Exception\InvalidPageQueryException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -143,6 +144,7 @@ final class PageLinksTest extends TestCase
      * @param array<array-key, mixed> $query
      */
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('badQueries')]
     public function aQueryOfAnythingElseIsRefused(array $query, InvalidPageQueryException $expected): void
     {

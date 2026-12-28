@@ -30,6 +30,7 @@ final class PageTest extends TestCase
         yield 'more to come' => [new Page(number: 4, size: 10, more: true), 3, 5, null];
         yield 'nothing more' => [new Page(number: 4, size: 10, more: false), 3, null, null];
         yield 'the first with more' => [new Page(number: 1, size: 10, more: true), null, 2, null];
+        yield 'more than an int can number' => [new Page(number: PHP_INT_MAX, size: 10, more: true), PHP_INT_MAX - 1, null, null];
         yield 'one per page' => [new Page(number: 2, size: 1, total: 3), 1, 3, 3];
     }
 

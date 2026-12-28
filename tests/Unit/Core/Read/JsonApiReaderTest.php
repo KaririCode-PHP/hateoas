@@ -22,6 +22,7 @@ use KaririCode\Hateoas\Exception\InvalidStateException;
 use KaririCode\Hateoas\Exception\MalformedDocumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -134,6 +135,24 @@ final class JsonApiReaderTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
+    public function anIncludedResourceIsBuiltOnceHoweverManyIdentifiersNameIt(): void
+    {
+        $orders = (new JsonApiReader())->resources(self::json('{
+            "data": [
+                {"type": "orders", "id": "1", "relationships": {"customer": {"data": {"type": "people", "id": "9"}}}},
+                {"type": "orders", "id": "2", "relationships": {"payers": {"data": [{"type": "people", "id": "9"}, {"type": "people", "id": "9"}]}}}
+            ],
+            "included": [{"type": "people", "id": "9", "attributes": {"name": "Ana"}}]
+        }'));
+        $customer = $orders[0]->embedded['customer'];
+
+        self::assertInstanceOf(Resource::class, $customer);
+        self::assertSame(['name' => 'Ana'], $customer->state);
+        self::assertSame([$customer, $customer], $orders[1]->embedded['payers']);
+    }
+
+    #[Test]
     public function aCollectionReadsAsResourcesInOrder(): void
     {
         $resources = (new JsonApiReader())->resources(self::json('{
@@ -192,6 +211,7 @@ final class JsonApiReaderTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('malformedResource')]
     public function aDocumentOutOfTheRulesIsMalformed(string $document, MalformedDocumentException $expected): void
     {
@@ -210,6 +230,7 @@ final class JsonApiReaderTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('malformedResources')]
     public function aCollectionDocumentOutOfTheRulesIsMalformed(string $document, MalformedDocumentException $expected): void
     {

@@ -21,6 +21,7 @@ use KaririCode\Hateoas\Exception\UnrenderableLinkException;
 use KaririCode\Hateoas\Exception\UnrenderableResourceException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -132,6 +133,7 @@ final class HalRendererTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aLinkOfTheRelationCuriesIsRefused(): void
     {
         $this->expectExceptionObject(UnrenderableLinkException::curiesRelationInHal());
@@ -149,6 +151,7 @@ final class HalRendererTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('reservedProperties')]
     public function aPropertyHalReservesIsRefused(Resource|ResourceCollection $resource): void
     {

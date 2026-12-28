@@ -6,24 +6,26 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
+[![Spec](https://img.shields.io/badge/Spec-4.11.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.0)
 
-Hypermedia for REST APIs on PHP 8.4: links, RFC 6570 URI templates, resources, collections and forms, rendered as HAL, HAL-FORMS, JSON:API or an RFC 8288 Link header, and JSON:API documents read back into them.
+Hypermedia for REST APIs: links, URI templates, pages and forms, written as HAL, HAL-FORMS, JSON:API or a Link header.
 
-A response that carries its links lets a client follow the API instead of
-building its URLs: the order points at its invoice, the page at the next
-one, the search at the template to fill, and a form says how to change the
-order. This package holds what a representation carries (state, typed
-links, embedded resources, forms) as immutable values checked when they
-are built, writes the same model as HAL, as HAL-FORMS, as a JSON:API 1.1
-document or as the value of a `Link` header, and reads a JSON:API document
-back into it. It expands URI templates at all four levels of RFC 6570,
-builds the links of a page, and points links at the named routes of
-kariricode/router.
+A client that builds its own URLs breaks when the API changes them. A
+response that carries its links lets the client follow the API instead: the
+order points at its invoice, the page at the next one, the search at the
+template to fill, and a form says how to change the order. With this library
+you add those links to an API you already have, page through collections
+without losing the filters, offer the same resource in several formats, or
+read the JSON:API documents of a client or of another API.
+
+It works in plain PHP: your handler builds a value, a renderer gives an array
+or a header value, and any framework or HTTP library sends it. No service is
+needed, and your entities need no annotations.
 
 ## Contents
 
 - [Overview](#overview)
+- [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Usage](#usage)
@@ -49,50 +51,78 @@ kariricode/router.
 
 ## Overview
 
-- **Links checked when built.** A `Link` takes a relation by the grammar
-  of RFC 8288, a target that is a URI reference (or an RFC 6570 template
-  when `templated`) and the target attributes of HAL and RFC 8288; a value
-  out of the rules is refused with a coded error, so a renderer never meets
-  a link it cannot write
-  ([ADR-002](docs/adr/ADR-002-links-are-checked-when-built.md)).
-- **URI templates, levels 1 to 4.** `UriTemplate` parses and expands every
-  operator of RFC 6570; all 270 cases of the uritemplate-test suite pass,
-  the negative ones refused (SPEC-001 §3).
-- **Immutable representations.** `Resource` holds state, links, embedded
-  resources and an optional type and id; `ResourceCollection` holds a list
-  of them with its own links and state. No annotations, no reflection over
-  your entities
-  ([ADR-001](docs/adr/ADR-001-representations-are-immutable-values.md)).
-- **One model, four representations.** `HalRenderer`, `HalFormsRenderer`,
-  `JsonApiRenderer` and `LinkHeader` write the same values; what a format
-  cannot carry, such as a template in a `Link` header, is refused rather
-  than dropped
-  ([ADR-003](docs/adr/ADR-003-one-model-three-representations.md)).
-- **Forms.** A `Template` with its `Property` list tells a client how to
-  change a resource: the method, the target, the content type and the
-  fields. `HalFormsRenderer` writes them as the `_templates` of HAL-FORMS
-  ([ADR-008](docs/adr/ADR-008-forms-and-hal-forms.md)).
-- **JSON:API read back.** `JsonApiReader` reads the content of a request,
-  or the response of another API, into the same `Resource`, with the
-  resources of `included` in place; a document out of the rules is a
-  `Protocol` failure, HA_4445
-  ([ADR-009](docs/adr/ADR-009-reading-json-api-documents.md)).
-- **Page links.** `PageLinks` writes `self`, `first`, `prev`, `next` and
-  `last` for a `Page`, keeping the rest of the query.
-- **Routes.** `RouteLinks` points a link at a named route of
-  kariricode/router through its `UrlGenerator`.
-- **No dependency you do not use.** The runtime needs kariricode/exception
-  and ext-mbstring; kariricode/router is a suggestion for `RouteLinks`
-  ([ADR-004](docs/adr/ADR-004-dependencies-and-the-router-adapter.md)).
-- **One code per mistake.** Every exception carries a code of the HA block,
-  4400–4499, on a family base of kariricode/exception
-  ([ADR-005](docs/adr/ADR-005-exceptions-and-the-ha-code-block.md)).
+You describe what a response says once, as a `Resource` or a
+`ResourceCollection`: its data, its links, the resources it embeds and its
+forms. The format is chosen afterwards, by the renderer. A link, a template
+or a page out of its rules is refused when you build it, in the handler that
+has the mistake.
+
+| You want to … | Use | See |
+|---|---|---|
+| add links and related resources to a JSON response | a resource and the HAL renderer | [Usage](#usage) |
+| page through a list and keep its filter and sort | the page links | [Pages](#pages) |
+| tell a client which fields to send to change a resource | forms, written as HAL-FORMS | [HAL-FORMS](#hal-forms) |
+| serve or read JSON:API | the JSON:API renderer and reader | [JSON:API](#jsonapi), [Reading JSON:API](#reading-jsonapi) |
+| offer navigation without changing the body | the `Link` header | [Link header](#link-header) |
+| give a client a search URL to fill | a URI template | [Links and URI templates](#links-and-uri-templates) |
+| keep links right when a route changes | links to named routes | [Routes](#routes) |
+
+What stays in your application: which links a user may see, the choice of the
+format from the `Accept` header, the queries behind a page, and the response
+itself. [kariricode/rest-api](https://github.com/KaririCode-PHP/rest-api)
+adds that HTTP layer on top of this package: content negotiation, status
+codes, ETags and patches.
+
+| | HAL | HAL-FORMS | JSON:API 1.1 | `Link` header |
+|---|---|---|---|---|
+| Data of the resource | yes | yes | yes | no |
+| Links | yes | yes | one per relation | yes |
+| URI templates in links | yes | yes | refused | refused |
+| Embedded resources | yes | yes | in `included` | no |
+| Forms | left out | of the top resource | left out | no |
+| Needs a type and an id | no | no | yes | no |
+| Read back into a resource | no | no | yes | no |
+
+## Features
+
+- **Links.** A relation, a target and the attributes of HAL and RFC 8288,
+  checked when built; a target with the `javascript:`, `vbscript:` or `data:`
+  scheme is refused ([Links and URI templates](#links-and-uri-templates),
+  [ADR-002](docs/adr/ADR-002-links-are-checked-when-built.md)).
+- **URI templates.** Every operator of RFC 6570, levels 1 to 4, with
+  prefixes and explosion; the values are encoded as each operator asks
+  ([Links and URI templates](#links-and-uri-templates)).
+- **Resources and collections.** Immutable values with data, links, embedded
+  resources, forms and an optional type and id
+  ([Resources and collections](#resources-and-collections),
+  [ADR-001](docs/adr/ADR-001-representations-are-immutable-values.md)).
+- **Pages.** `self`, `first`, `prev`, `next` and `last` for pages by number
+  and size, with or without a known total, under the parameter names you
+  choose ([Pages](#pages)).
+- **Four formats.** HAL with CURIEs, HAL-FORMS, JSON:API 1.1 documents and
+  the `Link` header, from the same values
+  ([Representations](#representations),
+  [ADR-003](docs/adr/ADR-003-one-model-three-representations.md)).
+- **Forms.** The method, the target, the content type and the fields of a
+  change, with the limits a client can check
+  ([HAL-FORMS](#hal-forms),
+  [ADR-008](docs/adr/ADR-008-forms-and-hal-forms.md)).
+- **JSON:API reader.** One resource or a list, with the included resources in
+  place, from a request or from another API's response
+  ([Reading JSON:API](#reading-jsonapi),
+  [ADR-009](docs/adr/ADR-009-reading-json-api-documents.md)).
+- **Named routes.** Links from the route table of kariricode/router, an
+  optional package ([Routes](#routes),
+  [ADR-004](docs/adr/ADR-004-dependencies-and-the-router-adapter.md)).
+- **Typed errors.** One exception class and one stable code per kind of
+  mistake; what a client caused is apart from what the application did wrong
+  ([Errors](#errors)).
 
 ## Requirements
 
-PHP ^8.4 with ext-mbstring, and `kariricode/exception` ^2.1.8 (the family
-bases and the HA block of codes, which 2.1.8 registers). For `RouteLinks`:
-`kariricode/router` ^6.0.
+- PHP ^8.4 with ext-mbstring
+- `kariricode/exception` ^3.0, which Composer installs
+- `kariricode/router` ^6.0, optional, for `RouteLinks`
 
 ## Installation
 
@@ -107,6 +137,12 @@ An order with its links and its customer, written as HAL. The same
 ([Representations](#representations)).
 
 ```php
+<?php
+
+declare(strict_types=1);
+
+require 'vendor/autoload.php';
+
 use KaririCode\Hateoas\Core\Link\Link;
 use KaririCode\Hateoas\Core\Render\HalRenderer;
 use KaririCode\Hateoas\Core\Resource\Resource;
@@ -124,9 +160,15 @@ $order = new Resource(
     id: '7',
 );
 
-echo json_encode((new HalRenderer())->render($order), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+$document = (new HalRenderer())->render($order);
+
+assert($document['_links']['invoice']['href'] === '/orders/7/invoice');
+assert($document['_embedded']['customer']['name'] === 'Ana Souza');
+echo json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
 // Content-Type: application/hal+json (HalRenderer::MEDIA_TYPE)
 ```
+
+It prints this document (`json_encode()` puts each member on its own line):
 
 ```json
 {
@@ -151,7 +193,7 @@ echo json_encode((new HalRenderer())->render($order), JSON_PRETTY_PRINT | JSON_U
 A relation is a registered name in lowercase (`self`, `next`,
 `edit-form`) or an extension: a URI (`https://rels.acme.example/refund`)
 or, for HAL, a CURIE (`acme:refund`). A target is a URI reference, with no
-whitespace, control character, quote, brace or `<>\^`|`, and never of the
+whitespace, ASCII control character, quote, brace or `<>\^`|`, and never of the
 `javascript:`, `vbscript:` or `data:` scheme. `type`, `title`, `hreflang`,
 `name`, `profile` and `deprecation` are checked too. A templated link keeps
 its template and expands into a plain link with the same attributes:
@@ -177,7 +219,9 @@ echo $find->expand(['status' => 'paid'])->href, "\n";
 Values are UTF-8 texts, integers, finite numbers, or lists and maps of
 them; `null` is undefined and skipped. Every operator of RFC 6570 is there:
 `{x}`, `{+x}`, `{#x}`, `{.x}`, `{/x}`, `{;x}`, `{?x}` and `{&x}`, with
-prefixes (`{x:3}`) and explosion (`{x*}`).
+prefixes (`{x:3}`) and explosion (`{x*}`). `{+x}` and `{#x}` keep reserved
+characters such as `/`, `?` and `&`, so use them only for values the
+application controls.
 
 ## Resources and collections
 
@@ -420,14 +464,29 @@ router's own exception.
 - The renderers return arrays for `json_encode()`. HAL writes a resource as
   an object, and an empty PHP array encodes as `[]`, so a HAL resource with
   no property, link or embedded resource is refused (HA_4444).
+- Forms are written by `HalFormsRenderer` only: the other renderers leave them
+  out without an error.
 - JSON:API: relationships carry their data only (no relationship links or
   meta), a link relation must also be a member name (a CURIE or a URI is
   refused), and HAL's `name`, `profile` and `deprecation` are left out.
-  `@`-members are not written: a processor ignores them.
+  An `@`-member in the state is refused (HA_4442). JSON:API error
+  documents are not written or read.
 - An `id` or `type` in the state must hold the identity of the resource
   when it is rendered as JSON:API; it is set aside from the attributes.
 - A `Link` header carries `rel`, `type`, `hreflang` and `title`; `anchor`,
-  `media` and the other parameters of RFC 8288 are not written.
+  `media` and the other parameters of RFC 8288 are not written, and HAL's
+  `name`, `profile` and `deprecation` are left out.
+- The package checks the form of a target, not where it leads: an absolute
+  link to another host is allowed. A link to an action tells the client that
+  the action exists, so the handler decides which links to add
+  ([SECURITY.md](SECURITY.md)).
+- Encoding does not make every value safe in a path. `.` and `..` stay as they
+  are, and a client resolves them: `/users/{id}/orders` with `..` leads to
+  `/orders`, in a template and in a named route. An empty value at the start of
+  a path makes the next one a host: `/{tenant}/{slug}` gives `//slug`. Refuse
+  these values before you build the link. Give `PageLinks` the path of your
+  route, not the path of the request, which can start with `//`
+  ([ADR-002](docs/adr/ADR-002-links-are-checked-when-built.md)).
 - `PageLinks` writes offset pages (number and size); cursor pages are
   links you build with `Link`.
 - HAL-FORMS: only the forms of the top resource or collection are written,
@@ -437,7 +496,14 @@ router's own exception.
   when it is written (a camel-case name such as `lineItems` is refused), and
   an attribute named by digits alone is refused, since `json_decode()` turns
   it into an integer key. Included resources are matched by type and id,
-  one level deep; an empty object reads as an empty array.
+  one level deep; when two have the same type and id the last one counts, and
+  one that no relationship names is not checked. An empty object reads as an
+  empty array. The reader sets no limit to the size of a document: limit the
+  content before `json_decode()`
+  ([ADR-009](docs/adr/ADR-009-reading-json-api-documents.md)).
+- Do not send back a resource that was read from a client's document. Rendering
+  it can take far more time than reading it, and as HAL it can be far larger than
+  the document. Build the response from your own data.
 
 [SPEC-001 §6](docs/spec/SPEC-001-hateoas.md#6-known-limits) lists them with
 their reasons.
@@ -459,7 +525,7 @@ their reasons.
 | `tests` | 21 | Unit (the uritemplate-test suite among its fixtures), Conformance |
 
 Details: [docs/README.md](docs/README.md). Quality gates and measured
-results: [QD-V480](docs/quality/QD-V480-COMPLIANCE.md). Working on the
+results: [QD-V4110](docs/quality/QD-V4110-COMPLIANCE.md). Working on the
 package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy:
 [SECURITY.md](SECURITY.md).
 
@@ -473,7 +539,7 @@ handler ─▶ Resource / ResourceCollection ─┬─ HalRenderer      ─▶ a
      ▲                  Template(Property)
      └── RouteLinks ─▶ kariricode/router UrlGenerator
 application/vnd.api+json ─▶ JsonApiReader ─▶ Resource
-kariricode/exception ^2.1.8   family bases · HA 4400–4499
+kariricode/exception ^3.0   family bases · HA 4400–4499
 ```
 
 The package builds on kariricode/exception and links to kariricode/router
@@ -572,14 +638,11 @@ their values; HA_4425 is new.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and
-ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record,
-measured on the CI run of the revision, is
-[QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md).
+This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.8.1 |
+| KaririCode Specification | 4.11.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
 | Error codes | HA 4400–4499 |
@@ -594,10 +657,10 @@ requirements the package touches, with the tests behind them:
 
 ## Compatibility
 
-The 34 `@api` types are covered: within 3.x, a release does not remove or
+The 40 `@api` types are covered: within 3.x, a release does not remove or
 rename a type, a public method, a public property, a constant or an enum
 case, and does not change a signature in a way that breaks a caller
-(KaririCode Specification 4.8 §32.3). The promise also covers the codes of
+(KaririCode Specification 4.11.0 §32.3). The promise also covers the codes of
 `HateoasCode`, the expansion of every URI template and the shape of each
 representation. Message texts are not part of it; `Core\Link\Template\Encoder`,
 `Expression`, `Operator`, `VarSpec` and `Core\Resource\Rules` are `@internal`.
@@ -607,14 +670,15 @@ representation. Message texts are not part of it; `Core\Link\Template\Encoder`,
 The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit)
 (`kcode`): `devkit.php` pins them, `devkit.lock` locks what they install,
 and they run the configs committed at the root; `require-dev` holds only
-kariricode/router, which `RouteLinks` is tested against. Install kcode
-1.9.0 once, on PHP 8.4, then:
+kariricode/router, which `RouteLinks` is tested against. Install once the
+`kcode` release that `.github/workflows/ci.yml` pins by version and SHA-256,
+then:
 
 ```bash
 composer install    # the runtime and the router, from composer.lock
 kcode init          # the toolchain pinned in devkit.php, into .kcode/
 composer check      # every gate CI runs, in order
-composer security   # validate, audit of both locks, secret scan
+composer security   # validate, audit of both locks, secret scan, fail-closed tests
 composer sbom       # CycloneDX 1.5 to sbom.cdx.json
 ```
 
@@ -629,7 +693,7 @@ composer sbom       # CycloneDX 1.5 to sbom.cdx.json
 | `test`, `test-unit`, `test-conformance` | `kcode test` | every suite, or one |
 | `mutation` | `kcode run infection` | MSI and covered MSI of at least 80%, over the unit suite |
 | `check` | the scripts above, in CI order | every gate |
-| `security` | `composer audit` of both locks, `kcode secret:scan` | advisories and secrets |
+| `security` | `composer validate`, `composer audit` of both locks, `kcode secret:scan`, `kcode test --group=fail-closed` | the manifest, advisories, secrets and the refusals |
 | `sbom` | `kcode sbom` | a CycloneDX 1.5 SBOM |
 | `assure` | `kcode assure` | the gates of `check` and the dependency audit, as one decision |
 
@@ -640,8 +704,9 @@ documentation, its links and their anchors.
 
 ## Documentation
 
-- [SPEC-001: kariricode/hateoas 3.1.0](docs/spec/SPEC-001-hateoas.md)
+- [SPEC-001: kariricode/hateoas 3.2.0](docs/spec/SPEC-001-hateoas.md)
 - [Architecture decision records](docs/adr) (9)
+- [QD-V4110-COMPLIANCE: kariricode/hateoas 3.2.0](docs/quality/QD-V4110-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/hateoas](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/hateoas](docs/quality/QD-V460-COMPLIANCE.md)
 - [KaririCode\Hateoas — Documentation](docs/README.md)
@@ -649,11 +714,14 @@ documentation, its links and their anchors.
 ## Security
 
 A link often carries values that came from a request: a search term, a
-filter, an identifier. Template expansion and page links encode every value
-for its place in the URI, targets of the `javascript:`, `vbscript:` and
-`data:` schemes are refused, and the `Link` header quotes and encodes what
-it writes, so no value can change the structure of a URI or a header (ASVS
-5.0 V1.2.1, V1.2.2). The renderers build arrays for `json_encode()`, never
+filter, an identifier. Page links, and every template operator but `{+x}` and
+`{#x}`, encode the reserved characters of a value, so a text cannot add a path
+segment, a parameter or a fragment. Those two operators keep such characters,
+as RFC 6570 defines them: give them no value from a request. `.`, `..` and an
+empty value stay as they are ([Limits](#limits)). Links with a
+target of the `javascript:`, `vbscript:` and `data:` schemes are refused, and
+the `Link` header quotes and encodes what it writes, so no value can change
+the structure of the header (ASVS 5.0 V1.2.1, V1.2.2). The renderers build arrays for `json_encode()`, never
 JSON text by hand (V1.2.3). See [SECURITY.md](SECURITY.md) for the threat
 model.
 

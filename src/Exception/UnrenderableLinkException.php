@@ -31,7 +31,21 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example:
  *
- *     (new LinkHeader())->render([new Link('search', '/orders{?q}', templated: true)]);   // UnrenderableLinkException HA_4440
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\Link;
+ * use KaririCode\Hateoas\Core\Render\LinkHeader;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\UnrenderableLinkException;
+ *
+ * try {
+ *     (new LinkHeader())->render([new Link('search', '/orders{?q}', templated: true)]);
+ * } catch (UnrenderableLinkException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::UnrenderableLink);
+ * ```
  *
  * References: ADR-003; RFC 8288 §3; JSON:API 1.1 §7.6; HAL §8.2;
  * KaririCode Specification 4.8.1 §8.4; ADR-005, ADR-006.

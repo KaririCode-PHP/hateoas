@@ -18,6 +18,7 @@ use KaririCode\Hateoas\Exception\UnrenderableResourceException;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
+ * Gives clients of `application/hal+json` a resource they can navigate.
  * Writes the state as properties, the links in `_links` keyed by relation
  * (one link as an object, several as an array, in order), and the
  * embedded resources in `_embedded` (one as an object, a list as an
@@ -27,7 +28,9 @@ use KaririCode\Hateoas\Exception\UnrenderableResourceException;
  * write is refused, since HAL needs an object and an empty PHP array
  * encodes as `[]`.
  *
- * Preconditions: none.
+ * Preconditions: the state names no `_links` or `_embedded` (4442), and no
+ * link has the relation `curies` (4440). Forms are left out without an
+ * error; HalFormsRenderer writes them.
  *
  * Thread-safety: immutable.
  *
@@ -35,8 +38,23 @@ use KaririCode\Hateoas\Exception\UnrenderableResourceException;
  *
  * Example:
  *
- *     $body = json_encode((new HalRenderer())->render($order), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
- *     // header: Content-Type: application/hal+json
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\Link;
+ * use KaririCode\Hateoas\Core\Render\HalRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ *
+ * $order = new Resource(
+ *     ['total' => 120.5],
+ *     [new Link('self', '/orders/7')],
+ *     ['customer' => new Resource(['name' => 'Ana'])],
+ * );
+ *
+ * $document = (new HalRenderer())->render($order);
+ * $body = json_encode($document, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+ *
+ * assert($body === '{"total":120.5,"_links":{"self":{"href":"/orders/7"}},'
+ *     . '"_embedded":{"customer":{"name":"Ana"}}}');
+ * ```
  *
  * References: draft-kelly-json-hal-11; ADR-003; SPEC-001 §5.1.
  *

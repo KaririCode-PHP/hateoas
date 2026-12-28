@@ -60,3 +60,18 @@ what the handler built.
 - JSON:API 1.1: https://jsonapi.org/format/1.1/
 - RFC 8288 §3, the Link header field: https://www.rfc-editor.org/rfc/rfc8288#section-3
 - RFC 8187: https://www.rfc-editor.org/rfc/rfc8187
+
+## Amendment — 2026-12-28
+
+"Never dropped" above is too broad. The renderers leave these out without an
+error, and a handler that needs them chooses a format that writes them:
+
+- **Forms.** Only `HalFormsRenderer` writes them (ADR-008), and only the forms
+  of the top resource or collection. `HalRenderer` and `JsonApiRenderer` leave
+  every form out.
+- **Three link attributes.** `name`, `profile` and `deprecation` are HAL's.
+  `JsonApiRenderer` and `LinkHeader` leave them out and write the link.
+
+Neither changes the state, the target or the relation a client reads. The rest
+of the decision stands: a template, a repeated relation, a name or an identity
+that a format cannot carry is refused.

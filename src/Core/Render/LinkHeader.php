@@ -15,6 +15,8 @@ use KaririCode\Hateoas\Exception\UnrenderableLinkException;
 // ─────────────────────────────────────────────────────────────────────
 
 /**
+ * Offers navigation in the HTTP `Link` header, for a response whose body
+ * cannot hold links, such as a file or a plain JSON list.
  * Writes each link as `<target>; rel="…"`, with `type`, `hreflang` and
  * `title` when the link has them, separated by commas. Non-ASCII
  * characters of a target are percent-encoded, since a header is ASCII; a
@@ -22,7 +24,7 @@ use KaririCode\Hateoas\Exception\UnrenderableLinkException;
  * no URI template. HAL-only attributes (`name`, `profile`, `deprecation`)
  * are left out.
  *
- * Preconditions: none.
+ * Preconditions: no link is a template (4440); expand it first.
  *
  * Thread-safety: immutable.
  *
@@ -30,8 +32,16 @@ use KaririCode\Hateoas\Exception\UnrenderableLinkException;
  *
  * Example:
  *
- *     $response = $response->withHeader('Link', (new LinkHeader())->render($pageLinks));
- *     // <https://api.example.com/orders?page%5Bnumber%5D=3>; rel="next", …
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\Link;
+ * use KaririCode\Hateoas\Core\Render\LinkHeader;
+ *
+ * $header = (new LinkHeader())->render([
+ *     new Link('next', 'https://api.example.com/orders?page=3'),
+ * ]);
+ *
+ * assert($header === '<https://api.example.com/orders?page=3>; rel="next"');
+ * ```
  *
  * References: RFC 8288 §3; RFC 8187; RFC 9110 §5.6; ADR-003; SPEC-001 §5.3.
  *

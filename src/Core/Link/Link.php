@@ -33,8 +33,16 @@ use KaririCode\Hateoas\Exception\InvalidRelationException;
  *
  * Example:
  *
- *     $next = new Link('next', '/orders?page%5Bnumber%5D=3', title: 'Next page');
- *     $find = new Link('search', '/orders{?status}', templated: true);
+ * ```php
+ * use KaririCode\Hateoas\Core\Link\Link;
+ *
+ * $find = new Link('search', '/orders{?status}', templated: true, title: 'Find orders');
+ *
+ * $paid = $find->expand(['status' => 'paid']);
+ *
+ * assert($paid->href === '/orders?status=paid');
+ * assert(!$paid->templated && $paid->title === 'Find orders');
+ * ```
  *
  * References: RFC 8288 §2 and §3; draft-kelly-json-hal-11 §5; RFC 6570;
  * ASVS 5.0 V1.2.2; ADR-002; SPEC-001 §2.

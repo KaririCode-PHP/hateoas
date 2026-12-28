@@ -29,7 +29,21 @@ namespace KaririCode\Hateoas\Exception;
  *
  * Example:
  *
- *     try { $body = $renderer->render($resource); } catch (RepresentationException $e) { $log->error($e->getMessage()); }
+ * ```php
+ * use KaririCode\Hateoas\Core\Render\HalRenderer;
+ * use KaririCode\Hateoas\Core\Resource\Resource;
+ * use KaririCode\Hateoas\Exception\HateoasCode;
+ * use KaririCode\Hateoas\Exception\RepresentationException;
+ *
+ * try {
+ *     (new HalRenderer())->render(new Resource());
+ * } catch (RepresentationException $e) {
+ *     $refused = $e;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused->errorCode === HateoasCode::UnrenderableResource);
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-005, ADR-006.
  *
