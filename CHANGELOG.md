@@ -28,6 +28,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
   built by a named constructor. See its
   [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
+  The other KaririCode packages of the application must accept Exception 3 too: `kariricode/router` does
+  from 6.0.3 on, `kariricode/http` from 6.3.0 on. With `kariricode/rest-api` up to 2.3.1, Composer keeps
+  hateoas 3.1, so update both packages together.
 - The tests that expect a refusal are grouped as `fail-closed`, and
   `composer security` runs them.
 - Development only: CI runs KaririCode DevKit 1.15.0 with its own rule for
@@ -46,8 +49,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The README opens with what the library is for, its use cases and its
   feature families (Specification 4.11.0 §17.2, E-101).
 - *Limits* in the README names what 3.1.0 has too: values that encoding leaves as
-  they are in a path (`.`, `..` and an empty one), the path of `PageLinks`, and
-  what `JsonApiReader` leaves to the application.
+  they are in a path (`.`, `..` and an empty one; ADR-002), the path of `PageLinks`,
+  what `JsonApiReader` leaves to the application, and why a response is built from
+  your own data rather than from a resource that was read.
 
 ## [3.1.0] — 2026-12-18
 

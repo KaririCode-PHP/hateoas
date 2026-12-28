@@ -501,6 +501,9 @@ router's own exception.
   empty array. The reader sets no limit to the size of a document: limit the
   content before `json_decode()`
   ([ADR-009](docs/adr/ADR-009-reading-json-api-documents.md)).
+- Do not send back a resource that was read from a client's document. Rendering
+  it can take far more time than reading it, and as HAL it can be far larger than
+  the document. Build the response from your own data.
 
 [SPEC-001 §6](docs/spec/SPEC-001-hateoas.md#6-known-limits) lists them with
 their reasons.

@@ -62,7 +62,7 @@ lands in. It defends these things:
 | JSON built by hand, or values JSON cannot encode as they are | the renderers return arrays for `json_encode()`; state holds only JSON values, valid UTF-8, at most 64 levels deep (HA_4420) |
 | A response that differs from what the handler built | a template, a name or a repeated relation that a format cannot carry is refused (ADR-003); left out without an error are forms outside HAL-FORMS, the forms of embedded resources and items, and, in JSON:API and the `Link` header, a link's `name`, `profile` and `deprecation` |
 | A JSON:API document a client sends that is malformed or hostile: members of the wrong type, an attribute named `id`, linkage that is no identifier, a `javascript:` link | `JsonApiReader` checks every member it reads and builds only `Resource` and `Link`, whose rules apply; anything else is refused with HA_4445, a `Protocol` failure answered with 400 (SPEC-001 §5.5) |
-| A compound document whose relationships form a cycle, or name one resource many times | included resources are resolved one level deep and each is built once, so the work grows with the size of the document, whatever its graph (SPEC-001 §5.5); the application limits that size |
+| A compound document whose relationships form a cycle, or name one resource many times | included resources are resolved one level deep and each is built once, so the work of the reader grows with the size of the document, whatever its graph (SPEC-001 §5.5); the application limits that size, and builds its response from its own data: rendering the resource it read can cost far more (SPEC-001 §6) |
 | Input in logs through an exception | messages name the rule and never repeat a value (E-047) |
 
 Out of scope, by design:

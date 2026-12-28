@@ -1,7 +1,7 @@
 # SPEC-001 — kariricode/hateoas 3.2.0
 
 **Status:** Accepted
-**Date:** 2026-12-18
+**Date:** 2026-12-28
 **Specification:** KaririCode Specification 4.11.0, ARFA 1.3 level 1
 
 The normative behaviour of the package. "MUST" and "MUST NOT" are used as in
@@ -301,6 +301,10 @@ JSON:API 1.0 reserved `links` and `relationships` inside attribute values;
   `lid`, one level deep; the last one counts when two have the same type and
   id, and one that no identifier names is not checked. The size of a document
   has no limit here.
+- **Rendering what was read.** The identifiers of a document share an included
+  resource, but a renderer visits it at every place that holds it. So the time,
+  and in HAL the size of the result, can be far above those of the document. A
+  response is built from the application's own data.
 
 ## 7. Errors
 
