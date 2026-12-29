@@ -6,6 +6,18 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The package declares KaririCode Specification 4.11.1. Its erratum concerns `kariricode/contract`
+  only, so no rule changes here.
+
+### Fixed
+
+- After 127 variables in one process, `UriTemplate` ignored the prefix and the `*` of a variable, so
+  `{number:3}` gave the whole number, when PHP runs with `opcache.jit=tracing` and is older than
+  8.4.29 or 8.5.14. The JIT is off by default. PHP lost what the pattern had found (php-src
+  GH-25359).
+
 ## [3.2.0] — 2026-12-28
 
 ### Security
