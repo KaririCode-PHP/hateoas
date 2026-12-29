@@ -13,10 +13,13 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- After 127 variables in one process, `UriTemplate` ignored the prefix and the `*` of a variable, so
-  `{number:3}` gave the whole number, when PHP runs with `opcache.jit=tracing` and is older than
-  8.4.29 or 8.5.14. The JIT is off by default. PHP lost what the pattern had found (php-src
-  GH-25359).
+- `UriTemplate` could ignore the prefix and the `*` of a variable, so `{number:3}` gave the whole
+  number, when PHP runs with the tracing JIT and is older than 8.4.29 or 8.5.14. PHP lost what the
+  pattern had found once it had compiled the method (php-src GH-25359). The JIT is off by default;
+  `opcache.jit` set to `tracing`, `on` or a number such as `1255` turns the tracing JIT on. Every
+  release up to 3.2.0 is affected. When measured, it began after 26 to 127 variables in one
+  process, and then in every process that shares the OPcache, as the workers of a PHP-FPM pool do.
+  Delete cached answers that hold links made from such templates.
 
 ## [3.2.0] — 2026-12-28
 
