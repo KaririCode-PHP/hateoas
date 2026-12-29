@@ -525,7 +525,7 @@ their reasons.
 | `tests` | 21 | Unit (the uritemplate-test suite among its fixtures), Conformance |
 
 Details: [docs/README.md](docs/README.md). Quality gates and measured
-results: [QD-V4110](docs/quality/QD-V4110-COMPLIANCE.md). Working on the
+results: [QD-V4111](docs/quality/QD-V4111-COMPLIANCE.md). Working on the
 package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy:
 [SECURITY.md](SECURITY.md).
 
@@ -638,7 +638,7 @@ their values; HA_4425 is new.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.11.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). The quality record of 3.2.0, the last release, is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
+This revision declares KaririCode Specification 4.11.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4111-COMPLIANCE](docs/quality/QD-V4111-COMPLIANCE.md).
 
 | Standard | Declared in `composer.json` |
 |---|---|
@@ -704,8 +704,9 @@ documentation, its links and their anchors.
 
 ## Documentation
 
-- [SPEC-001: kariricode/hateoas 3.2.0](docs/spec/SPEC-001-hateoas.md)
+- [SPEC-001: kariricode/hateoas 3.2.1](docs/spec/SPEC-001-hateoas.md)
 - [Architecture decision records](docs/adr) (9)
+- [QD-V4111-COMPLIANCE: kariricode/hateoas 3.2.1](docs/quality/QD-V4111-COMPLIANCE.md)
 - [QD-V4110-COMPLIANCE: kariricode/hateoas 3.2.0](docs/quality/QD-V4110-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/hateoas](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/hateoas](docs/quality/QD-V460-COMPLIANCE.md)

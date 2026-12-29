@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.2.1] — 2026-12-29
+
 ### Changed
 
 - The package declares KaririCode Specification 4.11.1. Its erratum concerns `kariricode/contract`
@@ -214,7 +216,8 @@ design.
 - `Exception\HateoasCode` and four exceptions on the family bases of
   kariricode/exception, block 4400–4499 under the prefix HA.
 
-[Unreleased]: https://github.com/KaririCode-PHP/hateoas/compare/v3.2.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/hateoas/compare/v3.2.1...HEAD
+[3.2.1]: https://github.com/KaririCode-PHP/hateoas/compare/v3.2.0...v3.2.1
 [3.2.0]: https://github.com/KaririCode-PHP/hateoas/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/KaririCode-PHP/hateoas/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/KaririCode-PHP/hateoas/compare/v2.0.0...v3.0.0
