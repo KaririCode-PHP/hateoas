@@ -197,4 +197,36 @@ final class UriTemplateTest extends TestCase
             '&' => ['&', '&', true, '=', false],
         ], $table);
     }
+
+    /**
+     * After 127 calls PHP compiles the method, when `opcache.jit` is `tracing`. Before 8.4.29 and 8.5.14 the prefix of a variable was lost from
+     * then on (php-src GH-25359). The JIT cannot be switched on in a running process, so the calls have one of their own.
+     */
+    #[Test]
+    public function aWorkerWithTheTracingJitKeepsThePrefixOfAVariable(): void
+    {
+        $script = <<<'PHP'
+            require $argv[1];
+            for ($i = 0; $i < 300; ++$i) {
+                $uri = (new KaririCode\Hateoas\Core\Link\UriTemplate("/invoices{?number{$i}:3}"))->expand(["number{$i}" => '20261229']);
+                if ($uri !== "/invoices?number{$i}=202") {
+                    exit($uri);
+                }
+            }
+            echo 'every prefix is kept';
+            PHP;
+        $command = [PHP_BINARY];
+        foreach (['opcache.enable_cli=1', 'opcache.jit=tracing', 'opcache.jit_buffer_size=16M', 'opcache.file_update_protection=0', 'pcov.enabled=0', 'xdebug.mode=off', 'max_execution_time=20'] as $option) {
+            array_push($command, '-d', $option);
+        }
+        array_push($command, '-r', $script, dirname(__DIR__, 4) . '/vendor/autoload.php');
+
+        $process = proc_open($command, [1 => ['pipe', 'w']], $pipes);
+        self::assertIsResource($process);
+        $output = (string) stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        proc_close($process);
+
+        self::assertSame('every prefix is kept', $output);
+    }
 }

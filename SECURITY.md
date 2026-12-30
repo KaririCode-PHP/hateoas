@@ -103,5 +103,5 @@ and V2.
   by the tests and never run; it keeps its Apache 2.0 licence there.
 - CI installs kcode with a verified checksum, pins every action by its full
   commit SHA, and runs the dependency review on pull requests.
-- Release tags are created and signed by the maintainer (Specification 4.11.0
+- Release tags are created and signed by the maintainer (Specification 4.11.1
   §32.2).

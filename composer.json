@@ -68,7 +68,7 @@
                 "version": "5.0",
                 "level": 1
             },
-            "spec": "4.11.0",
+            "spec": "4.11.1",
             "error-code-range": "HA 4400–4499"
         },
         "branch-alias": {

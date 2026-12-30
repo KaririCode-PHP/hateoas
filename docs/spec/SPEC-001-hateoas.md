@@ -1,8 +1,8 @@
-# SPEC-001 — kariricode/hateoas 3.2.0
+# SPEC-001 — kariricode/hateoas 3.2.1
 
 **Status:** Accepted
-**Date:** 2026-12-28
-**Specification:** KaririCode Specification 4.11.0, ARFA 1.3 level 1
+**Date:** 2026-12-29
+**Specification:** KaririCode Specification 4.11.1, ARFA 1.3 level 1
 
 The normative behaviour of the package. "MUST" and "MUST NOT" are used as in
 RFC 2119; each rule names the test class that checks it.
@@ -324,14 +324,14 @@ CodeBlockRegistryTest).
 
 ## 8. Conformance
 
-SpecConformanceTest checks src/ against Specification 4.11.0: one type per
+SpecConformanceTest checks src/ against Specification 4.11.1: one type per
 file in its namespace, tiers, `final readonly`, no static state, typed
 constants, backed enums only with an outside contract (E-003), patterns
 anchored with `\z`, named arguments in calls of three or more, exceptions
 built by named constructors on a family base, imports where they belong,
 the five comment criteria, ADR and SPEC references, and the pinned supply
 chain. The quality record of a revision is
-[QD-V4110-COMPLIANCE](../quality/QD-V4110-COMPLIANCE.md). The lanes
+[QD-V4111-COMPLIANCE](../quality/QD-V4111-COMPLIANCE.md). The lanes
 `hateoas-hal` and `hateoas-jsonapi` keep the speed of the representations
 within 1% of their baseline (§13.4,
 [ADR-007](../adr/ADR-007-instruction-lanes.md)).

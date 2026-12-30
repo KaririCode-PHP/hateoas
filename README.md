@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.11.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.0)
+[![Spec](https://img.shields.io/badge/Spec-4.11.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.1)
 
 Hypermedia for REST APIs: links, URI templates, pages and forms, written as HAL, HAL-FORMS, JSON:API or a Link header.
 
@@ -525,7 +525,7 @@ their reasons.
 | `tests` | 21 | Unit (the uritemplate-test suite among its fixtures), Conformance |
 
 Details: [docs/README.md](docs/README.md). Quality gates and measured
-results: [QD-V4110](docs/quality/QD-V4110-COMPLIANCE.md). Working on the
+results: [QD-V4111](docs/quality/QD-V4111-COMPLIANCE.md). Working on the
 package: [CONTRIBUTING.md](CONTRIBUTING.md). Security policy:
 [SECURITY.md](SECURITY.md).
 
@@ -638,11 +638,11 @@ their values; HA_4425 is new.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
+This revision declares KaririCode Specification 4.11.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4111-COMPLIANCE](docs/quality/QD-V4111-COMPLIANCE.md).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.11.0 |
+| KaririCode Specification | 4.11.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
 | Error codes | HA 4400–4499 |
@@ -660,7 +660,7 @@ requirements the package touches, with the tests behind them:
 The 40 `@api` types are covered: within 3.x, a release does not remove or
 rename a type, a public method, a public property, a constant or an enum
 case, and does not change a signature in a way that breaks a caller
-(KaririCode Specification 4.11.0 §32.3). The promise also covers the codes of
+(KaririCode Specification 4.11.1 §32.3). The promise also covers the codes of
 `HateoasCode`, the expansion of every URI template and the shape of each
 representation. Message texts are not part of it; `Core\Link\Template\Encoder`,
 `Expression`, `Operator`, `VarSpec` and `Core\Resource\Rules` are `@internal`.
@@ -704,8 +704,9 @@ documentation, its links and their anchors.
 
 ## Documentation
 
-- [SPEC-001: kariricode/hateoas 3.2.0](docs/spec/SPEC-001-hateoas.md)
+- [SPEC-001: kariricode/hateoas 3.2.1](docs/spec/SPEC-001-hateoas.md)
 - [Architecture decision records](docs/adr) (9)
+- [QD-V4111-COMPLIANCE: kariricode/hateoas 3.2.1](docs/quality/QD-V4111-COMPLIANCE.md)
 - [QD-V4110-COMPLIANCE: kariricode/hateoas 3.2.0](docs/quality/QD-V4110-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/hateoas](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/hateoas](docs/quality/QD-V460-COMPLIANCE.md)

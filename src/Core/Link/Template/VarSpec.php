@@ -45,7 +45,8 @@ final readonly class VarSpec
      */
     public static function parse(string $text, int $offset): self
     {
-        if (preg_match(pattern: self::GRAMMAR, subject: $text, matches: $parts, flags: PREG_UNMATCHED_AS_NULL) !== 1) {
+        // The backslash is needed: without it, the tracing JIT of PHP before 8.4.29 and 8.5.14 loses $parts (php-src GH-25359).
+        if (\preg_match(pattern: self::GRAMMAR, subject: $text, matches: $parts, flags: PREG_UNMATCHED_AS_NULL) !== 1) {
             throw InvalidTemplateException::invalidVariable($offset);
         }
 

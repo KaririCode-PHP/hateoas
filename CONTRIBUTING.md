@@ -16,7 +16,7 @@ kcode assure --profile=fast   # while working: style, analysis, complexity, loop
 
 The suites need no service: the unit suite holds the uritemplate-test suite among its fixtures, and the conformance suite reads `src/` with the PHP parser that comes with the toolchain.
 
-## Code rules (KaririCode Specification 4.11.0)
+## Code rules (KaririCode Specification 4.11.1)
 
 - **Files.** `declare(strict_types=1)`, one type per file, PSR-4, PER Coding Style.
 - **Type docblocks.** Each states the domain role, its preconditions, thread-safety and side effects, a usage example and references (§17), and one tier of §32.3. The conformance suite checks the markers.

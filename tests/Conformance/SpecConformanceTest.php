@@ -542,7 +542,7 @@ final class SpecConformanceTest extends TestCase
         self::assertSame(['kariricode/router' => '^6.0'], self::at($composer, 'require-dev'));
         self::assertSame(['kariricode/router'], array_keys((array) self::at($composer, 'suggest')));
         self::assertSame(
-            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 1], 'spec' => '4.11.0', 'error-code-range' => 'HA 4400–4499'],
+            ['arfa' => ['version' => '1.3', 'level' => 1], 'asvs' => ['version' => '5.0', 'level' => 1], 'spec' => '4.11.1', 'error-code-range' => 'HA 4400–4499'],
             self::at($composer, 'extra', 'kariricode'),
             '§29.3 G4 and E-044',
         );
