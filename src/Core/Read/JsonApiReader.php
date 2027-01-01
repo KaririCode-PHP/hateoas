@@ -134,7 +134,7 @@ final readonly class JsonApiReader
      *
      * @return array<string, array<array-key, mixed>>
      *
-     * @throws HateoasException 4445 for something else than an array of resource objects
+     * @throws HateoasException 4445 for something else than an array of resource objects, each type and id once
      */
     private static function included(mixed $included): array
     {
@@ -143,7 +143,13 @@ final readonly class JsonApiReader
 
         foreach (array_keys($objects) as $key) {
             $object = self::resourceMap($objects[$key]);
-            $index[self::key(type: $object['type'] ?? null, id: $object['id'] ?? null)] = $object;
+            $identity = self::key(type: $object['type'] ?? null, id: $object['id'] ?? null);
+
+            if (isset($index[$identity])) {
+                throw MalformedDocumentException::includedTwice();
+            }
+
+            $index[$identity] = $object;
         }
 
         return $index;
@@ -162,6 +168,10 @@ final readonly class JsonApiReader
         $attributes = self::attributes($object['attributes'] ?? []);
         $embedded = self::relationships(relationships: $object['relationships'] ?? [], included: $included, built: $built);
         $links = self::links($object['links'] ?? []);
+
+        if (array_intersect_key($attributes, self::map($object['relationships'] ?? null) ?? []) !== []) {
+            throw MalformedDocumentException::fieldNamedTwice();
+        }
 
         try {
             return new Resource(state: $attributes, links: $links, embedded: $embedded, type: $type, id: $id);

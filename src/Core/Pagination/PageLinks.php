@@ -55,8 +55,8 @@ final readonly class PageLinks
     /** A query parameter name, with up to three bracketed keys: `page`, `page[number]`. */
     private const string PARAMETER = '/\A[A-Za-z_][A-Za-z0-9_.\-]*(?:\[[A-Za-z0-9_.\-]+\]){0,3}\z/';
 
-    /** A path: a URI reference without whitespace, control characters, quotes, braces, `<>\^`|`, query or fragment. */
-    private const string PATH = '/\A[^\x00-\x20\x7F"<>\\\\^`{|}?#]+\z/u';
+    /** A path: a URI reference without whitespace, control characters, quotes, braces, `<>\^`|`, query or fragment, and without "//" at the start, which names a host. */
+    private const string PATH = '/\A(?!\/\/)[^\x00-\x20\x7F"<>\\\\^`{|}?#]+\z/u';
 
     /** @var non-empty-list<string> */
     private array $numberPath;

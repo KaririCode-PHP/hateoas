@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Hateoas\Core\Link;
 
+use KaririCode\Hateoas\Core\Link\Template\PathOfTemplate;
 use KaririCode\Hateoas\Exception\InvalidAttributeException;
 use KaririCode\Hateoas\Exception\InvalidHrefException;
 use KaririCode\Hateoas\Exception\InvalidLinkException;
@@ -64,7 +65,7 @@ final readonly class Link
      * The schemes a client would run or render rather than follow: a target
      * names none of them, templated or not (ASVS 5.0 V1.2.2).
      */
-    private const string ACTIVE = '/\A(?:javascript|vbscript|data):/i';
+    public const string ACTIVE = '/\A(?:javascript|vbscript|data):/i';
 
     /** A media type (RFC 6838 §4.2), with optional parameters. */
     private const string MEDIA_TYPE = '/\A[A-Za-z0-9][A-Za-z0-9!#$&^_.+\-]{0,126}\/[A-Za-z0-9][A-Za-z0-9!#$&^_.+\-]{0,126}(?:;[\x20-\x7E]*)?\z/';
@@ -128,7 +129,7 @@ final readonly class Link
      *
      * @param array<array-key, mixed> $variables by name
      *
-     * @throws InvalidLinkException 4404 for a value the template cannot take, 4400 for an expansion that is no target
+     * @throws InvalidLinkException 4404 for a value the template cannot take, 4400 for an expansion that is no target, or leaves the path of its template
      */
     public function expand(array $variables): self
     {
@@ -136,9 +137,15 @@ final readonly class Link
             return $this;
         }
 
+        $href = (new UriTemplate($this->href))->expand($variables);
+
+        if (PathOfTemplate::isLeft($this->href, $href)) {
+            throw InvalidHrefException::leavesTheTemplate();
+        }
+
         return new self(
             rel: $this->rel,
-            href: (new UriTemplate($this->href))->expand($variables),
+            href: $href,
             type: $this->type,
             title: $this->title,
             hreflang: $this->hreflang,

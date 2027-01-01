@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Hateoas\Core\Render;
 
+use KaririCode\Hateoas\Core\Link\Link;
 use KaririCode\Hateoas\Core\Link\UriTemplate;
 use KaririCode\Hateoas\Exception\HypermediaConfigurationException;
 use KaririCode\Hateoas\Exception\InvalidTemplateException;
@@ -57,6 +58,10 @@ final readonly class Curie
     ) {
         if (preg_match(self::NAME, $name) !== 1) {
             throw HypermediaConfigurationException::curieName($name);
+        }
+
+        if (preg_match(Link::ACTIVE, $href) === 1) {
+            throw HypermediaConfigurationException::curieScheme();
         }
 
         try {

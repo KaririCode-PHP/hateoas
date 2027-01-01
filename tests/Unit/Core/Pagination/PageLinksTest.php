@@ -176,4 +176,13 @@ final class PageLinksTest extends TestCase
 
         return $hrefs;
     }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aPathThatNamesAHostIsRefused(): void
+    {
+        $this->expectExceptionObject(InvalidHrefException::notAPagePath());
+
+        (new PageLinks())->links('//evil.example/orders', [], new Page(number: 1, size: 10, total: 30));
+    }
 }

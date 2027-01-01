@@ -15,6 +15,7 @@ use KaririCode\Hateoas\Exception\HypermediaConfigurationException;
 use KaririCode\Hateoas\Exception\InvalidTemplateException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -85,5 +86,21 @@ final class CurieTest extends TestCase
         $this->expectExceptionObject(HypermediaConfigurationException::curieWithoutRel());
 
         new Curie('acme', $href);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function anHrefOfASchemeAClientWouldRunIsRefused(): void
+    {
+        foreach (['javascript:alert(1)//{rel}', 'JavaScript:{rel}', 'vbscript:{rel}', 'data:text/html,{rel}'] as $href) {
+            try {
+                new Curie('acme', $href);
+                self::fail($href . ' was accepted');
+            } catch (HypermediaConfigurationException $refused) {
+                self::assertSame(HypermediaConfigurationException::curieScheme()->getMessage(), $refused->getMessage());
+            }
+        }
+
+        self::assertSame('https://docs.acme.example/data:{rel}', (new Curie('acme', 'https://docs.acme.example/data:{rel}'))->href);
     }
 }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Hateoas\Integration;
 
 use KaririCode\Hateoas\Core\Link\Link;
+use KaririCode\Hateoas\Core\Link\Template\PathOfTemplate;
+use KaririCode\Hateoas\Exception\InvalidHrefException;
 use KaririCode\Hateoas\Exception\InvalidLinkException;
 use KaririCode\Router\Contract\UrlGenerator;
 use KaririCode\Router\Exception\UrlGenerationException;
@@ -58,10 +60,17 @@ final readonly class RouteLinks
      * @throws UrlGenerationException when the router has no route of that name
      *                                (UnknownRouteNameException, 5021), or a parameter
      *                                is missing or breaks its type
-     * @throws InvalidLinkException 4401 for a relation out of the rules
+     * @throws InvalidLinkException 4401 for a relation out of the rules, 4400 for a parameter that puts a segment "." or ".." in the path
      */
     public function link(string $rel, string $route, array $parameters = [], array $query = []): Link
     {
-        return new Link(rel: $rel, href: $this->urls->generate(routeName: $route, parameters: $parameters, query: $query));
+        $href = $this->urls->generate(routeName: $route, parameters: $parameters, query: $query);
+
+        // kariricode/router writes "/.//" for a path that starts with "//", so that it names no host
+        if (PathOfTemplate::dotSegments(str_starts_with($href, '/.//') ? substr($href, 2) : $href) > 0) {
+            throw InvalidHrefException::leavesTheTemplate();
+        }
+
+        return new Link(rel: $rel, href: $href);
     }
 }

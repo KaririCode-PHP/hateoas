@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Hateoas\Tests\Unit\Integration;
 
 use KaririCode\Hateoas\Core\Link\Link;
+use KaririCode\Hateoas\Exception\InvalidHrefException;
 use KaririCode\Hateoas\Exception\InvalidLinkException;
 use KaririCode\Hateoas\Integration\RouteLinks;
 use KaririCode\Router\Core\Generator\RouteUrlGenerator;
@@ -12,6 +13,7 @@ use KaririCode\Router\Core\RouteRegistry;
 use KaririCode\Router\Exception\UnknownRouteNameException;
 use KaririCode\Router\Exception\UrlGenerationException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -67,5 +69,26 @@ final class RouteLinksTest extends TestCase
         $this->expectException(InvalidLinkException::class);
 
         $this->links->link('Self', 'orders.index');
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aParameterThatLeadsToAnotherPathIsRefused(): void
+    {
+        $router = new RouteRegistry();
+        $router->get('/users/{id}/orders', 'UserOrders', 'users.orders');
+        $router->get('/{path:any}', 'Page', 'page');
+        $links = new RouteLinks(new RouteUrlGenerator($router));
+
+        self::assertSame('/users/a..b/orders?dir=..', $links->link('self', 'users.orders', ['id' => 'a..b', 'dir' => '..'])->href);
+
+        foreach ([['users.orders', ['id' => '..']], ['users.orders', ['id' => '.']], ['page', ['path' => 'docs/../admin']]] as [$route, $parameters]) {
+            try {
+                $links->link('self', $route, $parameters);
+                self::fail('the link leads to another path');
+            } catch (InvalidHrefException $refused) {
+                self::assertSame(InvalidHrefException::leavesTheTemplate()->getMessage(), $refused->getMessage());
+            }
+        }
     }
 }

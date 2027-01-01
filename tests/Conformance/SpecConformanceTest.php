@@ -40,7 +40,7 @@ final class SpecConformanceTest extends TestCase
     private const array FAMILIES = [ConfigurationException::class, ProtocolException::class, ValidationException::class];
 
     /** The types only the package itself uses: the parts of a URI template and the rules a resource and a collection share (ADR-001). */
-    private const array INTERNAL = ['Core/Link/Template/Encoder.php', 'Core/Link/Template/Expression.php', 'Core/Link/Template/Operator.php', 'Core/Link/Template/VarSpec.php', 'Core/Resource/Rules.php'];
+    private const array INTERNAL = ['Core/Link/Template/Encoder.php', 'Core/Link/Template/Expression.php', 'Core/Link/Template/Operator.php', 'Core/Link/Template/PathOfTemplate.php', 'Core/Link/Template/VarSpec.php', 'Core/Resource/Rules.php'];
 
     /** ARFA 1.3 E-003: the enums whose values an outside contract reads, the error codes and the operators of RFC 6570. */
     private const array BACKED_ENUMS = ['Exception/HateoasCode.php', 'Core/Link/Template/Operator.php'];
@@ -88,7 +88,7 @@ final class SpecConformanceTest extends TestCase
         }
 
         self::assertSame([], $found);
-        self::assertCount(45, self::types(), 'src/ holds the 45 types of SPEC-001 §2');
+        self::assertCount(46, self::types(), 'src/ holds the 46 types of SPEC-001 §2');
     }
 
     #[Test]
