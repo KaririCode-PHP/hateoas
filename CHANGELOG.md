@@ -6,6 +6,23 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** an expansion that leaves the path of its template is refused (HA_4400):
+  one with a segment `.` or `..` that the template did not write, or with a `//` at the
+  start. So is a parameter of a named route that adds such a segment.
+- **Breaking:** `PageLinks` refuses a path that starts with `//`, which names a host
+  (HA_4400).
+- **Breaking:** a CURIE of the scheme `javascript`, `vbscript` or `data` is refused
+  (HA_4470).
+- **Breaking:** `JsonApiReader` refuses two included objects of one type and id, and an
+  attribute and a relationship of one name (HA_4445). Before, the last object counted,
+  and the renderer failed on such a name with an error of the server.
+
+### Fixed
+
+- A relation beyond ASCII is percent-encoded in the `Link` header (RFC 8288 §3.3).
+
 ## [3.2.1] — 2026-12-30
 
 ### Changed

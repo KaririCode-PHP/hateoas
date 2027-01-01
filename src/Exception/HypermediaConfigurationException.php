@@ -120,6 +120,14 @@ final class HypermediaConfigurationException extends ConfigurationBase implement
         return $failure;
     }
 
+    public static function curieScheme(): self
+    {
+        $failure = new self('The href of a CURIE names no "javascript", "vbscript" or "data" scheme, which a client would run.');
+        $failure->setting = 'curie';
+
+        return $failure;
+    }
+
     public static function curieWithoutRel(): self
     {
         $failure = new self('The href template of a CURIE has the one variable {rel}.');

@@ -480,12 +480,11 @@ router's own exception.
   link to another host is allowed. A link to an action tells the client that
   the action exists, so the handler decides which links to add
   ([SECURITY.md](SECURITY.md)).
-- Encoding does not make every value safe in a path. `.` and `..` stay as they
-  are, and a client resolves them: `/users/{id}/orders` with `..` leads to
-  `/orders`, in a template and in a named route. An empty value at the start of
-  a path makes the next one a host: `/{tenant}/{slug}` gives `//slug`. Refuse
-  these values before you build the link. Give `PageLinks` the path of your
-  route, not the path of the request, which can start with `//`
+- A value that leads out of the path of its template or named route is refused
+  (HA_4400): a segment `.` or `..`, which a client resolves, and a `//` at the
+  start, which names a host. An empty value further on leaves an empty segment,
+  as in `/a//b`. Give `PageLinks` the path of your route, not the path of the
+  request; one that starts with `//` is refused
   ([ADR-002](docs/adr/ADR-002-links-are-checked-when-built.md)).
 - `PageLinks` writes offset pages (number and size); cursor pages are
   links you build with `Link`.
@@ -496,8 +495,8 @@ router's own exception.
   when it is written (a camel-case name such as `lineItems` is refused), and
   an attribute named by digits alone is refused, since `json_decode()` turns
   it into an integer key. Included resources are matched by type and id,
-  one level deep; when two have the same type and id the last one counts, and
-  one that no relationship names is not checked. An empty object reads as an
+  one level deep; two of the same type and id are refused, and one that no
+  relationship names is not checked further. An empty object reads as an
   empty array. The reader sets no limit to the size of a document: limit the
   content before `json_decode()`
   ([ADR-009](docs/adr/ADR-009-reading-json-api-documents.md)).
@@ -602,6 +601,18 @@ try {
     echo $e->getMessage(), "\n";   // [HA_4440] A Link header takes no URI template.
 }
 ```
+
+## Upgrading from 3.x
+
+4.0.0 (unreleased) refuses four things that 3.x accepted:
+
+- an expansion, or a parameter of a named route, that leads out of its path: a
+  segment `.` or `..`, or a `//` at the start (HA_4400). Code that built such a
+  link on purpose writes the segment in the template;
+- a path of `PageLinks` that starts with `//` (HA_4400);
+- a CURIE of the scheme `javascript`, `vbscript` or `data` (HA_4470);
+- a JSON:API document with two included objects of one type and id, or with an
+  attribute and a relationship of one name (HA_4445).
 
 ## Upgrading from 2.x
 

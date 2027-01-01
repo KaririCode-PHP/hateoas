@@ -75,6 +75,16 @@ final class MalformedDocumentException extends ProtocolException implements Hate
         return new self('A JSON:API resource object has a "type", an "id" when it has one, "attributes" and "relationships" as objects, and attributes that are no "type", "id", "relationships" or "links".');
     }
 
+    public static function includedTwice(): self
+    {
+        return new self('The "included" array of a JSON:API document holds one resource object for each type and id.');
+    }
+
+    public static function fieldNamedTwice(): self
+    {
+        return new self('An attribute and a relationship of a JSON:API resource object do not share a name.');
+    }
+
     public static function linkageOutOfRules(): self
     {
         return new self('A JSON:API relationship is an object whose "data", when given, is null, a resource identifier or an array of them, under a name that can be a link relation.');

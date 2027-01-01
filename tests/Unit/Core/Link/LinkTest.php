@@ -277,4 +277,52 @@ final class LinkTest extends TestCase
 
         (new Link('item', '{id}', templated: true))->expand([]);
     }
+
+    /** @return iterable<string, array{string, array<string, mixed>}> */
+    public static function valuesThatLeaveTheTemplate(): iterable
+    {
+        yield 'a parent segment' => ['/users/{id}/orders', ['id' => '..']];
+        yield 'the segment itself' => ['/users/{id}', ['id' => '.']];
+        yield 'a parent segment in a list' => ['/files{/path*}', ['path' => ['a', '..', '..', 'b']]];
+        yield 'a parent segment in a reserved expansion' => ['/files/{+path}', ['path' => 'a/../../b']];
+        yield 'an encoded parent segment, which a browser resolves too' => ['/files/{+path}', ['path' => '%2E%2e/b']];
+        yield 'one more than the template wrote' => ['../{file}', ['file' => '..']];
+        yield 'two dots in two values' => ['/files/{a}{b}', ['a' => '.', 'b' => '.']];
+        yield 'an empty value at the start' => ['/{tenant}/{slug}', ['tenant' => '', 'slug' => 'evil.example']];
+        yield 'a host in a reserved expansion' => ['{+path}', ['path' => '//evil.example/x']];
+    }
+
+    /** @param array<string, mixed> $values */
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('valuesThatLeaveTheTemplate')]
+    public function anExpansionThatLeavesThePathOfItsTemplateIsRefused(string $template, array $values): void
+    {
+        $link = new Link('item', $template, templated: true);
+
+        $this->expectExceptionObject(InvalidHrefException::leavesTheTemplate());
+
+        $link->expand($values);
+    }
+
+    /** @return iterable<string, array{string, array<string, mixed>, string}> */
+    public static function valuesThatStayInTheTemplate(): iterable
+    {
+        yield 'a parent segment of the template' => ['../{file}', ['file' => 'a.pdf'], '../a.pdf'];
+        yield 'a parent segment in front of a path expression' => ['..{/file}', ['file' => 'a.pdf'], '../a.pdf'];
+        yield 'dots inside a name' => ['/files/{name}', ['name' => 'a..b'], '/files/a..b'];
+        yield 'three dots' => ['/files/{name}', ['name' => '...'], '/files/...'];
+        yield 'dots in the query' => ['/files{?dir}', ['dir' => '..'], '/files?dir=..'];
+        yield 'dots in the fragment' => ['/files{#part}', ['part' => '/../'], '/files#/../'];
+        yield 'a host of the template' => ['//{host}/x', ['host' => 'cdn.example'], '//cdn.example/x'];
+        yield 'an absolute target' => ['{+base}/x', ['base' => 'https://api.example'], 'https://api.example/x'];
+    }
+
+    /** @param array<string, mixed> $values */
+    #[Test]
+    #[DataProvider('valuesThatStayInTheTemplate')]
+    public function anExpansionKeepsWhatItsTemplateWrote(string $template, array $values, string $href): void
+    {
+        self::assertSame($href, (new Link('item', $template, templated: true))->expand($values)->href);
+    }
 }

@@ -39,6 +39,7 @@ and resources from the arrays `json_decode()` gives.
 |---|---|---|
 | `Core\Link\Link` | `@api` | a relation, a target and its attributes |
 | `Core\Link\UriTemplate` | `@api` | a parsed RFC 6570 template: `expand()`, `variables()` |
+| `Core\Link\Template\PathOfTemplate` | `@internal` | whether values lead a link out of the path its template wrote |
 | `Integration\RouteLinks` | `@api` | links to named routes of kariricode/router |
 | `Core\Link\Template\Expression`, `VarSpec`, `Operator`, `Encoder` | `@internal` | the parts of a template |
 | `Core\Resource\Resource` | `@api` | state, links, embedded resources, type, id and forms |
@@ -66,6 +67,10 @@ state. Values are checked in their constructors (SpecConformanceTest).
 - A target, templated or not, and a `profile` or `deprecation` MUST NOT
   be of the `javascript`, `vbscript` or `data` scheme, in any letter case;
   an expansion that yields one is refused too (LinkTest).
+- An expansion MUST stay in the path of its template: it does not start with
+  `//`, and has no more segments `.` or `..` than the template wrote itself,
+  encoded ones included, else HA_4400. The same holds for a parameter of a
+  named route (LinkTest, RouteLinksTest).
 - `type` is a media type, `title` 1 to 512 characters of UTF-8 without
   control characters, `hreflang` a language tag, `name` 1 to 128 of
   `A–Z a–z 0–9 . _ ~ : -`, and `profile` and `deprecation` absolute URIs
@@ -201,7 +206,8 @@ JSON:API 1.0 reserved `links` and `relationships` inside attribute values;
   `type`, `hreflang` and `title` when set, quoted with `"` and `\` escaped
   (LinkHeaderTest).
 - Bytes of the target beyond ASCII MUST be percent-encoded, converting an
-  IRI to a URI as RFC 8288 §3.1 asks. A title of printable ASCII is written
+  IRI to a URI as RFC 8288 §3.1 asks, and so MUST those of a relation (§3.3).
+  A title of printable ASCII is written
   as `title`; any other as `title*=UTF-8''…` by RFC 8187 (LinkHeaderTest).
 - A templated link MUST be refused, and so must anything but a list of
   `Link`; an empty list gives an empty value (LinkHeaderTest).
@@ -276,14 +282,14 @@ JSON:API 1.0 reserved `links` and `relationships` inside attribute values;
 - **The Link header** writes `rel`, `type`, `hreflang` and `title`; not
   `anchor`, `media`, `rev` or extension parameters. One relation per link.
 - **Pages** are offset pages, by number and size; a cursor page is a set of
-  links built with `Link`. The path may start with `//`, which names a host.
-- **Values in a path.** RFC 6570 encodes neither `.` nor an empty value. A
-  client resolves a segment `.` or `..`, and an empty value at the start of a
-  path leaves `//`, so the next value is read as a host. The handler refuses
-  these values.
+  links built with `Link`. A path that starts with `//`, which names a host, is
+  refused (4400).
+- **Values in a path.** RFC 6570 encodes neither `.` nor an empty value. What
+  leaves the path of the template is refused (§3); an empty value further on
+  leaves an empty segment, as in `/a//b`.
 - **Control characters** in this document are the ASCII ones, U+0000 to U+001F
-  and U+007F. U+0080 to U+009F are accepted, and a relation beyond ASCII goes
-  into the `Link` header as it is.
+  and U+007F. U+0080 to U+009F are accepted, and percent-encoded in the `Link`
+  header.
 - **CURIEs** are the renderer's, written at the top; a resource cannot
   declare its own.
 - **HAL-FORMS** forms are written at the root, where HAL-FORMS places
@@ -298,8 +304,8 @@ JSON:API 1.0 reserved `links` and `relationships` inside attribute values;
   key, and a resource names its state with texts. Attribute values keep
   the shape `json_decode()` gives them, so an empty object reads as an
   empty array. Resources in `included` are matched by type and id, not by
-  `lid`, one level deep; the last one counts when two have the same type and
-  id, and one that no identifier names is not checked. The size of a document
+  `lid`, one level deep; two of the same type and id are refused, and one that
+  no identifier names is not checked further. The size of a document
   has no limit here.
 - **Rendering what was read.** The identifiers of a document share an included
   resource, but a renderer visits it at every place that holds it. So the time,

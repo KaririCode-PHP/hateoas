@@ -92,4 +92,12 @@ final class LinkHeaderTest extends TestCase
         // @phpstan-ignore argument.type (the run-time check is the point)
         (new LinkHeader())->render($links);
     }
+
+    #[Test]
+    public function aRelationBeyondAsciiIsPercentEncoded(): void
+    {
+        $header = (new LinkHeader())->render([new Link('https://rels.acme.example/reembolso-já', '/a'), new Link("https://rels.acme.example/x\u{85}y", '/b')]);
+
+        self::assertSame('</a>; rel="https://rels.acme.example/reembolso-j%C3%A1", </b>; rel="https://rels.acme.example/x%C2%85y"', $header);
+    }
 }

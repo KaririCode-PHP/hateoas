@@ -73,8 +73,8 @@ final readonly class LinkHeader
             throw UnrenderableLinkException::templateInLinkHeader();
         }
 
-        $value = '<' . self::target($link->href) . '>';
-        $parameters = array_filter(['rel' => $link->rel, 'type' => $link->type, 'hreflang' => $link->hreflang], static fn(?string $text): bool => $text !== null);
+        $value = '<' . self::ascii($link->href) . '>';
+        $parameters = array_filter(['rel' => self::ascii($link->rel), 'type' => $link->type, 'hreflang' => $link->hreflang], static fn(?string $text): bool => $text !== null);
 
         foreach ($parameters as $name => $text) {
             $value .= '; ' . $name . '="' . addcslashes($text, '"\\') . '"';
@@ -83,13 +83,13 @@ final readonly class LinkHeader
         return $link->title === null ? $value : $value . '; ' . self::title($link->title);
     }
 
-    /** The target with every byte beyond ASCII percent-encoded. */
-    private static function target(string $href): string
+    /** The URI of a target or a relation: an IRI with every byte beyond ASCII percent-encoded (RFC 8288 §3.1 and §3.3). */
+    private static function ascii(string $iri): string
     {
         return (string) preg_replace_callback(
             pattern: '/[\x80-\xFF]/',
             callback: static fn(array $byte): string => rawurlencode($byte[0]),
-            subject: $href,
+            subject: $iri,
         );
     }
 

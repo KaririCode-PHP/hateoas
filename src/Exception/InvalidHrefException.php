@@ -71,8 +71,13 @@ final class InvalidHrefException extends ConfigurationBase implements InvalidLin
         return new self('The href of a link is a URI reference: not empty, without whitespace, control characters, quotes, braces or "<>\\^`|".');
     }
 
+    public static function leavesTheTemplate(): self
+    {
+        return new self('The values of a link stay in the path that its template or route wrote: they add no segment "." or "..", and no "//" at the start.');
+    }
+
     public static function notAPagePath(): self
     {
-        return new self('The path of page links is a path without a query or fragment.');
+        return new self('The path of page links is a path without a query or fragment, and without "//" at the start, which names a host.');
     }
 }

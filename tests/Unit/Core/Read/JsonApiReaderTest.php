@@ -190,6 +190,9 @@ final class JsonApiReaderTest extends TestCase
         yield 'an attribute with an empty name' => ['{"data": {"type": "orders", "attributes": {"": 1}}}', MalformedDocumentException::resourceObjectOutOfRules()];
         yield 'relationships as a list' => ['{"data": {"type": "orders", "relationships": [1]}}', MalformedDocumentException::resourceObjectOutOfRules()];
         yield 'relationships that are no object' => ['{"data": {"type": "orders", "relationships": 1}}', MalformedDocumentException::resourceObjectOutOfRules()];
+        yield 'two included objects of one type and id' => ['{"data":{"type":"orders","id":"1"},"included":[{"type":"people","id":"9"},{"type":"people","id":"9","attributes":{"name":"Ana"}}]}', MalformedDocumentException::includedTwice()];
+        yield 'an attribute and a relationship of one name' => ['{"data":{"type":"orders","id":"1","attributes":{"author":"Ana"},"relationships":{"author":{"data":{"type":"people","id":"9"}}}}}', MalformedDocumentException::fieldNamedTwice()];
+        yield 'an attribute and an empty relationship of one name' => ['{"data":{"type":"orders","id":"1","attributes":{"author":null},"relationships":{"author":{"data":null}}}}', MalformedDocumentException::fieldNamedTwice()];
         yield 'a relationship that is no object' => ['{"data": {"type": "orders", "relationships": {"customer": 9}}}', MalformedDocumentException::linkageOutOfRules()];
         yield 'a relationship as a list' => ['{"data": {"type": "orders", "relationships": {"customer": [1]}}}', MalformedDocumentException::linkageOutOfRules()];
         yield 'a relationship name in capitals' => ['{"data": {"type": "orders", "relationships": {"lineItems": {"data": []}}}}', MalformedDocumentException::linkageOutOfRules()];
